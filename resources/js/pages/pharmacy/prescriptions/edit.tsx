@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import Heading from '@/components/heading';
 import PrescriptionController from '@/actions/App/Http/Controllers/Pharmacy/PrescriptionController';
@@ -77,6 +77,8 @@ const FREQUENCIES = [
     { value: '4', label: 'QID' },
     { value: '5', label: '5x D' },
 ];
+
+const LINE_COLUMN_COUNT = 9;
 
 export default function PrescriptionEdit({
     currencySymbol,
@@ -390,8 +392,7 @@ export default function PrescriptionEdit({
                                     <TableHead>Frequency</TableHead>
                                     <TableHead className="w-[80px]">Duration</TableHead>
                                     <TableHead className="w-[80px]">Dosage</TableHead>
-                                    <TableHead className="min-w-[150px]">Comment</TableHead>
-                                    <TableHead className="w-[80px]">Qty</TableHead>
+                                    <TableHead className="w-[120px]">Qty</TableHead>
                                     <TableHead className="text-right">
                                         Line total
                                     </TableHead>
@@ -410,7 +411,8 @@ export default function PrescriptionEdit({
                                         (Number(line.quantity) || 0) *
                                         price;
                                     return (
-                                        <TableRow key={line.id ?? index}>
+                                        <Fragment key={line.id ?? index}>
+                                        <TableRow>
                                             <TableCell className="min-w-[400px] align-top">
                                                 <SelectNative
                                                     className="h-auto py-1.5"
@@ -510,21 +512,7 @@ export default function PrescriptionEdit({
                                                     }
                                                 />
                                             </TableCell>
-                                            <TableCell className="min-w-[150px]">
-                                                <Input
-                                                    disabled={line.paid}
-                                                    value={line.comment}
-                                                    onChange={(event) =>
-                                                        updateLine(index, {
-                                                            comment: event
-                                                                .target
-                                                                    .value,
-                                                        })
-                                                    }
-                                                    placeholder="Doctor's note…"
-                                                />
-                                            </TableCell>
-                                            <TableCell className="w-[80px]">
+                                            <TableCell className="w-[120px]">
                                                 <Input
                                                     type="number"
                                                     min="0"
@@ -578,6 +566,22 @@ export default function PrescriptionEdit({
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
+                                        <TableRow>
+                                            <TableCell colSpan={LINE_COLUMN_COUNT}>
+                                                <Input
+                                                    aria-label={`Doctor's note ${index + 1}`}
+                                                    disabled={line.paid}
+                                                    value={line.comment}
+                                                    onChange={(event) =>
+                                                        updateLine(index, {
+                                                            comment: event.target.value,
+                                                        })
+                                                    }
+                                                    placeholder="Doctor's note…"
+                                                />
+                                            </TableCell>
+                                        </TableRow>
+                                        </Fragment>
                                     );
                                 })}
                             </TableBody>
