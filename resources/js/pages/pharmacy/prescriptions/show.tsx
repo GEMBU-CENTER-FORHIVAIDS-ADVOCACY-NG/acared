@@ -38,6 +38,7 @@ import {
     dispenseNewLines as dispenseNewLinesRoute,
     edit as editRoute,
     index as prescriptionsIndex,
+    print as printRoute,
     refund as refundRoute,
     show as showRoute,
 } from '@/routes/pharmacy/prescriptions';
@@ -80,7 +81,6 @@ export default function PrescriptionShow({
     currencySymbol,
     prescription,
     isAdmitted,
-    hospitalName,
 }: {
     currencySymbol: string;
     prescription: Prescription;
@@ -115,13 +115,6 @@ export default function PrescriptionShow({
         dispenseProcessing ||
         dispenseNewLinesProcessing;
 
-    function printPrescription() {
-        window.print();
-    }
-
-    const prescriptionDate = prescription.createdAt
-        ? new Date(prescription.createdAt).toLocaleDateString()
-        : '—';
 
     const refundTotal = prescription.lines
         .filter((line) => refundSelection[line.id])
@@ -239,53 +232,6 @@ export default function PrescriptionShow({
         <>
             <Head title={`Prescription ${prescription.patientSlug}`} />
 
-            <style>{`
-                @media print {
-                    @page {
-                        size: A5 landscape;
-                        margin: 10mm;
-                    }
-
-                    body {
-                        background: #fff !important;
-                    }
-
-                    .no-print {
-                        display: none !important;
-                    }
-
-                    .prescription-print-root {
-                        display: block !important;
-                        font-family: Arial, sans-serif;
-                        font-size: 12px;
-                        line-height: 1.5;
-                        color: #000;
-                    }
-
-                    .prescription-print-root table {
-                        width: 100%;
-                        border-collapse: collapse;
-                        margin-top: 10px;
-                    }
-
-                    .prescription-print-root th,
-                    .prescription-print-root td {
-                        padding: 6px 8px;
-                        border: 1px solid #000;
-                        text-align: left;
-                    }
-
-                    .prescription-print-root .info-table {
-                        margin-bottom: 20px;
-                    }
-
-                    .prescription-print-root .info-table td {
-                        border: none;
-                        padding: 4px 0;
-                    }
-                }
-            `}</style>
-
             <div className="no-print flex w-full flex-col space-y-6 p-4 md:p-6 lg:p-8">
                 <div className="space-y-3">
                     <div className="no-print">
@@ -321,11 +267,15 @@ export default function PrescriptionShow({
                                     Back
                                 </Link>
                             </Button>
-                            <Button
-                                variant="outline"
-                                onClick={printPrescription}
-                            >
-                                Print prescription
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={printRoute.url({
+                                        current_team: teamSlug,
+                                        prescription: prescription.id,
+                                    })}
+                                >
+                                    Print prescription
+                                </Link>
                             </Button>
                             {prescription.canEdit ? (
                                 <Button asChild>
@@ -612,69 +562,6 @@ export default function PrescriptionShow({
                 ) : null}
 
                 <AlertError errors={error ? [error] : []} />
-            </div>
-
-            <div
-                className="prescription-print-root"
-                style={{ display: 'none' }}
-            >
-                <h2
-                    style={{ margin: 0, fontSize: '18px', textAlign: 'center' }}
-                >
-                    {hospitalName}
-                </h2>
-                <p style={{ margin: '4px 0 0', textAlign: 'center' }}>
-                    Prescription
-                </p>
-                <table className="info-table">
-                    <tbody>
-                        <tr>
-                            <td style={{ width: '150px', fontWeight: 'bold' }}>
-                                Hospital No:
-                            </td>
-                            <td>{prescription.patientSlug}</td>
-                        </tr>
-                        <tr>
-                            <td style={{ fontWeight: 'bold' }}>
-                                Patient Name:
-                            </td>
-                            <td>{prescription.patientName ?? '—'}</td>
-                        </tr>
-                        <tr>
-                            <td style={{ fontWeight: 'bold' }}>Date:</td>
-                            <td>{prescriptionDate}</td>
-                        </tr>
-                        <tr>
-                            <td style={{ fontWeight: 'bold' }}>Doctor:</td>
-                            <td>{prescription.doctorName ?? '—'}</td>
-                        </tr>
-                    </tbody>
-                </table>
-                <h3 style={{ margin: '0 0 10px', fontSize: '14px' }}>
-                    Prescribed Drugs
-                </h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Drug</th>
-                            <th>Frequency</th>
-                            <th>Duration</th>
-                            <th>Dosage</th>
-                            <th>Qty</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {prescription.lines.map((line) => (
-                            <tr key={line.id}>
-                                <td>{line.name ?? 'Drug'}</td>
-                                <td>{line.frequency ?? '—'}</td>
-                                <td>{line.duration ?? '—'}</td>
-                                <td>{line.dosage ?? '—'}</td>
-                                <td>{line.quantity.toLocaleString()}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
             </div>
 
             <Sheet

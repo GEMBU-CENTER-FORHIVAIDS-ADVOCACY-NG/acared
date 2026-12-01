@@ -136,6 +136,19 @@ class PrescriptionController extends Controller
     }
 
     /**
+     * Show a dedicated print-friendly page for a prescription.
+     */
+    public function print(Request $request, string $current_team, Prescription $prescription): Response
+    {
+        $prescription->load(['patient', 'doctor', 'lines.priceList', 'team']);
+
+        return Inertia::render('pharmacy/prescriptions/print', [
+            'prescription' => $this->detail($prescription),
+            'hospitalName' => $request->user()->currentTeam->name,
+        ]);
+    }
+
+    /**
      * Show the prescription creation form.
      */
     public function create(Request $request): Response

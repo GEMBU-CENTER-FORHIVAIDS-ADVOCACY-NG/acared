@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults, validateParameters } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::destroy
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:637
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:650
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/bulk'
 */
@@ -17,7 +17,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::destroy
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:637
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:650
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/bulk'
 */
@@ -49,7 +49,7 @@ destroy.url = (args?: { current_team?: string | number } | [current_team: string
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::destroy
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:637
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:650
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/bulk'
 */

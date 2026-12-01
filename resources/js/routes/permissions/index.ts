@@ -83,7 +83,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 * @see app/Http/Controllers/Settings/PermissionController.php:48
 * @route '/settings/permissions/{permission}'
 */
-export const update = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+export const update = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -98,7 +98,7 @@ update.definition = {
 * @see app/Http/Controllers/Settings/PermissionController.php:48
 * @route '/settings/permissions/{permission}'
 */
-update.url = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+update.url = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { permission: args }
     }
@@ -131,7 +131,7 @@ update.url = (args: { permission: number | { id: number } } | [permission: numbe
 * @see app/Http/Controllers/Settings/PermissionController.php:48
 * @route '/settings/permissions/{permission}'
 */
-update.patch = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+update.patch = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -141,7 +141,7 @@ update.patch = (args: { permission: number | { id: number } } | [permission: num
 * @see app/Http/Controllers/Settings/PermissionController.php:57
 * @route '/settings/permissions/{permission}'
 */
-export const destroy = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+export const destroy = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -156,7 +156,7 @@ destroy.definition = {
 * @see app/Http/Controllers/Settings/PermissionController.php:57
 * @route '/settings/permissions/{permission}'
 */
-destroy.url = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+destroy.url = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { permission: args }
     }
@@ -189,7 +189,7 @@ destroy.url = (args: { permission: number | { id: number } } | [permission: numb
 * @see app/Http/Controllers/Settings/PermissionController.php:57
 * @route '/settings/permissions/{permission}'
 */
-destroy.delete = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+destroy.delete = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })

@@ -238,6 +238,7 @@ Route::prefix('{current_team}')
             Route::get('pharmacy/prescriptions/patients/search', [PrescriptionController::class, 'searchPatients'])->name('pharmacy.prescriptions.patients.search');
             Route::post('pharmacy/prescriptions', [PrescriptionController::class, 'store'])->name('pharmacy.prescriptions.store');
             Route::get('pharmacy/prescriptions/{prescription}', [PrescriptionController::class, 'show'])->name('pharmacy.prescriptions.show');
+            Route::get('pharmacy/prescriptions/{prescription}/print', [PrescriptionController::class, 'print'])->name('pharmacy.prescriptions.print');
             Route::get('pharmacy/prescriptions/{prescription}/edit', [PrescriptionController::class, 'edit'])->name('pharmacy.prescriptions.edit');
             Route::patch('pharmacy/prescriptions/{prescription}', [PrescriptionController::class, 'update'])->name('pharmacy.prescriptions.update');
             Route::post('pharmacy/prescriptions/{prescription}/refund', [PrescriptionController::class, 'refund'])->name('pharmacy.prescriptions.refund');
