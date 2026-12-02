@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 import records from './records'
 /**
 * @see \App\Http\Controllers\Api\V1\ConsultationController::index
@@ -45,6 +45,43 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::index
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:19
+* @route '/api/v1/consultations'
+*/
+const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::index
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:19
+* @route '/api/v1/consultations'
+*/
+indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::index
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:19
+* @route '/api/v1/consultations'
+*/
+indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\ConsultationController::store
 * @see app/Http/Controllers/Api/V1/ConsultationController.php:35
 * @route '/api/v1/consultations'
@@ -77,6 +114,28 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store.url(options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::store
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:35
+* @route '/api/v1/consultations'
+*/
+const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::store
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:35
+* @route '/api/v1/consultations'
+*/
+storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\ConsultationController::show
@@ -147,6 +206,43 @@ show.head = (args: { consultation: number | { id: number } } | [consultation: nu
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::show
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:62
+* @route '/api/v1/consultations/{consultation}'
+*/
+const showForm = (args: { consultation: number | { id: number } } | [consultation: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::show
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:62
+* @route '/api/v1/consultations/{consultation}'
+*/
+showForm.get = (args: { consultation: number | { id: number } } | [consultation: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::show
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:62
+* @route '/api/v1/consultations/{consultation}'
+*/
+showForm.head = (args: { consultation: number | { id: number } } | [consultation: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+show.form = showForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\ConsultationController::start
 * @see app/Http/Controllers/Api/V1/ConsultationController.php:69
 * @route '/api/v1/consultations/{consultation}/start'
@@ -203,6 +299,28 @@ start.post = (args: { consultation: number | { id: number } } | [consultation: n
     url: start.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::start
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:69
+* @route '/api/v1/consultations/{consultation}/start'
+*/
+const startForm = (args: { consultation: number | { id: number } } | [consultation: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: start.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::start
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:69
+* @route '/api/v1/consultations/{consultation}/start'
+*/
+startForm.post = (args: { consultation: number | { id: number } } | [consultation: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: start.url(args, options),
+    method: 'post',
+})
+
+start.form = startForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\ConsultationController::end
@@ -263,6 +381,28 @@ end.post = (args: { consultation: number | { id: number } } | [consultation: num
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::end
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:80
+* @route '/api/v1/consultations/{consultation}/end'
+*/
+const endForm = (args: { consultation: number | { id: number } } | [consultation: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: end.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::end
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:80
+* @route '/api/v1/consultations/{consultation}/end'
+*/
+endForm.post = (args: { consultation: number | { id: number } } | [consultation: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: end.url(args, options),
+    method: 'post',
+})
+
+end.form = endForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\ConsultationController::transfer
 * @see app/Http/Controllers/Api/V1/ConsultationController.php:91
 * @route '/api/v1/consultations/{consultation}/transfer'
@@ -319,6 +459,28 @@ transfer.post = (args: { consultation: number | { id: number } } | [consultation
     url: transfer.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::transfer
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:91
+* @route '/api/v1/consultations/{consultation}/transfer'
+*/
+const transferForm = (args: { consultation: number | { id: number } } | [consultation: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: transfer.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ConsultationController::transfer
+* @see app/Http/Controllers/Api/V1/ConsultationController.php:91
+* @route '/api/v1/consultations/{consultation}/transfer'
+*/
+transferForm.post = (args: { consultation: number | { id: number } } | [consultation: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: transfer.url(args, options),
+    method: 'post',
+})
+
+transfer.form = transferForm
 
 const consultations = {
     index: Object.assign(index, index),

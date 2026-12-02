@@ -1,7 +1,7 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults, validateParameters } from './../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\ClinicalReportController::index
-* @see app/Http/Controllers/ClinicalReportController.php:38
+* @see app/Http/Controllers/ClinicalReportController.php:50
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reports/clinical/{report?}'
 */
@@ -17,7 +17,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\ClinicalReportController::index
-* @see app/Http/Controllers/ClinicalReportController.php:38
+* @see app/Http/Controllers/ClinicalReportController.php:50
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reports/clinical/{report?}'
 */
@@ -49,7 +49,7 @@ index.url = (args?: { current_team?: string | number, report?: string | number }
 
 /**
 * @see \App\Http\Controllers\ClinicalReportController::index
-* @see app/Http/Controllers/ClinicalReportController.php:38
+* @see app/Http/Controllers/ClinicalReportController.php:50
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reports/clinical/{report?}'
 */
@@ -60,7 +60,7 @@ index.get = (args?: { current_team?: string | number, report?: string | number }
 
 /**
 * @see \App\Http\Controllers\ClinicalReportController::index
-* @see app/Http/Controllers/ClinicalReportController.php:38
+* @see app/Http/Controllers/ClinicalReportController.php:50
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reports/clinical/{report?}'
 */
@@ -70,8 +70,48 @@ index.head = (args?: { current_team?: string | number, report?: string | number 
 })
 
 /**
+* @see \App\Http\Controllers\ClinicalReportController::index
+* @see app/Http/Controllers/ClinicalReportController.php:50
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/clinical/{report?}'
+*/
+const indexForm = (args?: { current_team?: string | number, report?: string | number } | [current_team: string | number, report: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ClinicalReportController::index
+* @see app/Http/Controllers/ClinicalReportController.php:50
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/clinical/{report?}'
+*/
+indexForm.get = (args?: { current_team?: string | number, report?: string | number } | [current_team: string | number, report: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ClinicalReportController::index
+* @see app/Http/Controllers/ClinicalReportController.php:50
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/clinical/{report?}'
+*/
+indexForm.head = (args?: { current_team?: string | number, report?: string | number } | [current_team: string | number, report: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
+
+/**
 * @see \App\Http\Controllers\ClinicalReportController::exportMethod
-* @see app/Http/Controllers/ClinicalReportController.php:163
+* @see app/Http/Controllers/ClinicalReportController.php:217
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reports/clinical/{report}/export'
 */
@@ -87,7 +127,7 @@ exportMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\ClinicalReportController::exportMethod
-* @see app/Http/Controllers/ClinicalReportController.php:163
+* @see app/Http/Controllers/ClinicalReportController.php:217
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reports/clinical/{report}/export'
 */
@@ -118,7 +158,7 @@ exportMethod.url = (args: { current_team?: string | number, report: string | num
 
 /**
 * @see \App\Http\Controllers\ClinicalReportController::exportMethod
-* @see app/Http/Controllers/ClinicalReportController.php:163
+* @see app/Http/Controllers/ClinicalReportController.php:217
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reports/clinical/{report}/export'
 */
@@ -129,7 +169,7 @@ exportMethod.get = (args: { current_team?: string | number, report: string | num
 
 /**
 * @see \App\Http\Controllers\ClinicalReportController::exportMethod
-* @see app/Http/Controllers/ClinicalReportController.php:163
+* @see app/Http/Controllers/ClinicalReportController.php:217
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reports/clinical/{report}/export'
 */
@@ -137,6 +177,46 @@ exportMethod.head = (args: { current_team?: string | number, report: string | nu
     url: exportMethod.url(args, options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\ClinicalReportController::exportMethod
+* @see app/Http/Controllers/ClinicalReportController.php:217
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/clinical/{report}/export'
+*/
+const exportMethodForm = (args: { current_team?: string | number, report: string | number } | [current_team: string | number, report: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ClinicalReportController::exportMethod
+* @see app/Http/Controllers/ClinicalReportController.php:217
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/clinical/{report}/export'
+*/
+exportMethodForm.get = (args: { current_team?: string | number, report: string | number } | [current_team: string | number, report: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ClinicalReportController::exportMethod
+* @see app/Http/Controllers/ClinicalReportController.php:217
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/clinical/{report}/export'
+*/
+exportMethodForm.head = (args: { current_team?: string | number, report: string | number } | [current_team: string | number, report: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+exportMethod.form = exportMethodForm
 
 const clinical = {
     index: Object.assign(index, index),

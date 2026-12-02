@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults, validateParameters } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../wayfinder'
 import records from './records'
 /**
 * @see \App\Http\Controllers\ConsultationController::index
@@ -71,6 +71,46 @@ index.head = (args?: { current_team?: string | number } | [current_team: string 
 })
 
 /**
+* @see \App\Http\Controllers\ConsultationController::index
+* @see app/Http/Controllers/ConsultationController.php:63
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations'
+*/
+const indexForm = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::index
+* @see app/Http/Controllers/ConsultationController.php:63
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations'
+*/
+indexForm.get = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::index
+* @see app/Http/Controllers/ConsultationController.php:63
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations'
+*/
+indexForm.head = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
+
+/**
 * @see \App\Http\Controllers\ConsultationController::history
 * @see app/Http/Controllers/ConsultationController.php:104
 * @param current_team - Default: '$currentTeam'
@@ -141,6 +181,46 @@ history.head = (args?: { current_team?: string | number } | [current_team: strin
 })
 
 /**
+* @see \App\Http\Controllers\ConsultationController::history
+* @see app/Http/Controllers/ConsultationController.php:104
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/history'
+*/
+const historyForm = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: history.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::history
+* @see app/Http/Controllers/ConsultationController.php:104
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/history'
+*/
+historyForm.get = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: history.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::history
+* @see app/Http/Controllers/ConsultationController.php:104
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/history'
+*/
+historyForm.head = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: history.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+history.form = historyForm
+
+/**
 * @see \App\Http\Controllers\ConsultationController::start
 * @see app/Http/Controllers/ConsultationController.php:195
 * @param current_team - Default: '$currentTeam'
@@ -199,6 +279,40 @@ start.patch = (args: { current_team?: string | number, consultation: number | { 
     url: start.url(args, options),
     method: 'patch',
 })
+
+/**
+* @see \App\Http\Controllers\ConsultationController::start
+* @see app/Http/Controllers/ConsultationController.php:195
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/start'
+*/
+const startForm = (args: { current_team?: string | number, consultation: number | { id: number } } | [current_team: string | number, consultation: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: start.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::start
+* @see app/Http/Controllers/ConsultationController.php:195
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/start'
+*/
+startForm.patch = (args: { current_team?: string | number, consultation: number | { id: number } } | [current_team: string | number, consultation: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: start.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+start.form = startForm
 
 /**
 * @see \App\Http\Controllers\ConsultationController::end
@@ -261,6 +375,40 @@ end.patch = (args: { current_team?: string | number, consultation: number | { id
 })
 
 /**
+* @see \App\Http\Controllers\ConsultationController::end
+* @see app/Http/Controllers/ConsultationController.php:214
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/end'
+*/
+const endForm = (args: { current_team?: string | number, consultation: number | { id: number } } | [current_team: string | number, consultation: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: end.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::end
+* @see app/Http/Controllers/ConsultationController.php:214
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/end'
+*/
+endForm.patch = (args: { current_team?: string | number, consultation: number | { id: number } } | [current_team: string | number, consultation: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: end.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+end.form = endForm
+
+/**
 * @see \App\Http\Controllers\ConsultationController::transfer
 * @see app/Http/Controllers/ConsultationController.php:228
 * @param current_team - Default: '$currentTeam'
@@ -319,6 +467,40 @@ transfer.patch = (args: { current_team?: string | number, consultation: number |
     url: transfer.url(args, options),
     method: 'patch',
 })
+
+/**
+* @see \App\Http\Controllers\ConsultationController::transfer
+* @see app/Http/Controllers/ConsultationController.php:228
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/transfer'
+*/
+const transferForm = (args: { current_team?: string | number, consultation: number | { id: number } } | [current_team: string | number, consultation: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: transfer.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::transfer
+* @see app/Http/Controllers/ConsultationController.php:228
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/transfer'
+*/
+transferForm.patch = (args: { current_team?: string | number, consultation: number | { id: number } } | [current_team: string | number, consultation: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: transfer.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+transfer.form = transferForm
 
 /**
 * @see \App\Http\Controllers\ConsultationController::viewAll
@@ -390,6 +572,46 @@ viewAll.head = (args: { current_team?: string | number, consultation: number | {
     url: viewAll.url(args, options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\ConsultationController::viewAll
+* @see app/Http/Controllers/ConsultationController.php:177
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/all'
+*/
+const viewAllForm = (args: { current_team?: string | number, consultation: number | { id: number } } | [current_team: string | number, consultation: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: viewAll.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::viewAll
+* @see app/Http/Controllers/ConsultationController.php:177
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/all'
+*/
+viewAllForm.get = (args: { current_team?: string | number, consultation: number | { id: number } } | [current_team: string | number, consultation: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: viewAll.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::viewAll
+* @see app/Http/Controllers/ConsultationController.php:177
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/all'
+*/
+viewAllForm.head = (args: { current_team?: string | number, consultation: number | { id: number } } | [current_team: string | number, consultation: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: viewAll.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+viewAll.form = viewAllForm
 
 /**
 * @see \App\Http\Controllers\ConsultationController::view
@@ -465,6 +687,46 @@ view.head = (args: { current_team?: string | number, consultation: number | { id
     url: view.url(args, options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\ConsultationController::view
+* @see app/Http/Controllers/ConsultationController.php:141
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/{section?}'
+*/
+const viewForm = (args: { current_team?: string | number, consultation: number | { id: number }, section?: string | number } | [current_team: string | number, consultation: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: view.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::view
+* @see app/Http/Controllers/ConsultationController.php:141
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/{section?}'
+*/
+viewForm.get = (args: { current_team?: string | number, consultation: number | { id: number }, section?: string | number } | [current_team: string | number, consultation: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: view.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultationController::view
+* @see app/Http/Controllers/ConsultationController.php:141
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultations/{consultation}/{section?}'
+*/
+viewForm.head = (args: { current_team?: string | number, consultation: number | { id: number }, section?: string | number } | [current_team: string | number, consultation: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: view.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+view.form = viewForm
 
 const consultations = {
     index: Object.assign(index, index),

@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectNative } from '@/components/ui/select-native';
 import {
     Table,
     TableBody,
@@ -39,19 +40,37 @@ type RecordRow = {
     createdAt: string | null;
     type?: string;
 };
+type AppointmentRow = {
+    id: number;
+    patientId: string;
+    patientName: string | null;
+    staffName: string | null;
+    staffType: 'doctor' | 'nurse';
+    visitType: 'new' | 'revisit';
+    purpose: string | null;
+    status: string;
+    startsAt: string | null;
+};
 type Filters = {
     q: string;
     from: string;
     to: string;
     perPage: number;
     page?: number;
+    doctorId?: number | null;
+    staffType?: 'doctor' | 'nurse';
+    patientType?: 'all' | 'new' | 'revisit';
 };
-type Paginator = {
-    data: RecordRow[];
+type Paginator<T = RecordRow> = {
+    data: T[];
     current_page: number;
     last_page: number;
     per_page: number;
     total: number;
+};
+type AppointmentOptions = {
+    doctors: Array<{ id: number; name: string }>;
+    nurses: Array<{ id: number; name: string }>;
 };
 type DashboardData = {
     totalRecords: number;
@@ -76,13 +95,15 @@ export default function ClinicalReportIndex({
     filters,
     reports,
     dashboard,
+    appointmentOptions,
 }: {
     report: { key: string; title: string; label: string } | null;
-    records?: Paginator;
+    records?: Paginator<RecordRow | AppointmentRow>;
     summary?: { records: number };
     filters: Filters;
     reports: Record<string, string>;
     dashboard?: DashboardData;
+    appointmentOptions?: AppointmentOptions;
 }) {
     const team = usePage().props.currentTeam?.slug ?? '';
 
@@ -116,13 +137,29 @@ export default function ClinicalReportIndex({
         return null;
     }
 
+    if (report.key === 'appointments') {
+        return (
+            <>
+                <Head title={report.title} />
+                <AppointmentsReport
+                    report={report}
+                    records={records as Paginator<AppointmentRow>}
+                    summary={summary}
+                    filters={filters}
+                    team={team}
+                    appointmentOptions={appointmentOptions}
+                />
+            </>
+        );
+    }
+
     return (
         <>
             <Head title={report.title} />
             <ClinicalReport
                 active={report.key as ClinicalReportKey}
                 report={report}
-                records={records}
+                records={records as Paginator<RecordRow>}
                 summary={summary}
                 filters={filters}
                 reports={reports}
@@ -293,6 +330,353 @@ function ClinicalDashboard({
     );
 }
 
+function AppointmentsReport({
+    report,
+    records,
+    summary,
+    filters,
+    team,
+    appointmentOptions,
+}: {
+    report: { key: string; title: string; label: string };
+    records: Paginator<AppointmentRow>;
+    summary: { records: number };
+    filters: Filters;
+    team: string;
+    appointmentOptions?: AppointmentOptions;
+}) {
+    const { printRef, handlePrint } = useReportPrint();
+    const [search, setSearch] = useState(filters.q);
+    const [isVisiting, setIsVisiting] = useState(false);
+    const [isPrinting, setIsPrinting] = useState(false);
+    const staffType = filters.staffType ?? 'doctor';
+    const staffOptions =
+        staffType === 'nurse'
+            ? appointmentOptions?.nurses ?? []
+            : appointmentOptions?.doctors ?? [];
+    const hasInvalidRange = Boolean(
+        filters.from && filters.to && filters.from > filters.to,
+    );
+
+    const visit = (patch: Partial<Filters>) => {
+        const next = { ...filters, ...patch };
+        if (next.from && next.to && next.from > next.to) {
+            return;
+        }
+
+        setIsVisiting(true);
+        router.get(
+            index.url({ current_team: team, report: report.key }),
+            {
+                q: next.q || undefined,
+                from: next.from || undefined,
+                to: next.to || undefined,
+                perPage: next.perPage,
+                page: next.page || undefined,
+                doctor_id: next.doctorId || undefined,
+                staff_type: next.staffType || 'doctor',
+                patient_type: next.patientType || 'all',
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onFinish: () => setIsVisiting(false),
+            },
+        );
+    };
+
+    const printReport = () => {
+        setIsPrinting(true);
+        const finishPrint = () => {
+            setIsPrinting(false);
+            window.removeEventListener('afterprint', finishPrint);
+        };
+        window.addEventListener('afterprint', finishPrint);
+        handlePrint();
+    };
+
+    return (
+        <ClinicalReportLayout active="appointments">
+            <div className="flex w-full flex-col space-y-6">
+                <div className="no-print flex flex-wrap items-center justify-between gap-3">
+                    <Heading
+                        variant="small"
+                        title={report.title}
+                        description="Doctor and nursing appointments with visit and staff filters."
+                    />
+                    <div className="flex gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={printReport}
+                            disabled={isPrinting}
+                        >
+                            {isPrinting ? 'Printing…' : 'Print'}
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <a
+                                href={exportReport.url(
+                                    {
+                                        current_team: team,
+                                        report: report.key,
+                                    },
+                                    {
+                                        query: {
+                                            ...filters,
+                                            staff_type: staffType,
+                                            patient_type:
+                                                filters.patientType ?? 'all',
+                                        },
+                                    },
+                                )}
+                            >
+                                Export CSV
+                            </a>
+                        </Button>
+                    </div>
+                </div>
+                <div className="no-print grid gap-3 sm:grid-cols-2">
+                    <StatCard
+                        title="Appointments"
+                        value={summary.records.toLocaleString()}
+                        description="Total appointments in this report"
+                    />
+                    <StatCard
+                        title="Showing"
+                        value={records.data.length.toLocaleString()}
+                        description="Appointments on this page"
+                    />
+                </div>
+                <div className="no-print flex flex-wrap items-end gap-2">
+                    <form
+                        className="flex items-end gap-2"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            visit({ q: search, page: 1 });
+                        }}
+                    >
+                        <div className="space-y-1">
+                            <Label htmlFor="appointment-report-patient">
+                                Patient
+                            </Label>
+                            <Input
+                                id="appointment-report-patient"
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                placeholder="Name or hospital number"
+                            />
+                        </div>
+                        <Button
+                            variant="secondary"
+                            type="submit"
+                            disabled={isVisiting}
+                        >
+                            {isVisiting ? 'Searching…' : 'Search'}
+                        </Button>
+                    </form>
+                    <div className="space-y-1">
+                        <Label htmlFor="appointment-report-from">From</Label>
+                        <Input
+                            id="appointment-report-from"
+                            type="date"
+                            value={filters.from ?? ''}
+                            onChange={(event) =>
+                                visit({
+                                    from: event.target.value || '',
+                                    page: 1,
+                                })
+                            }
+                        />
+                    </div>
+                    <div className="space-y-1">
+                        <Label htmlFor="appointment-report-to">To</Label>
+                        <Input
+                            id="appointment-report-to"
+                            type="date"
+                            value={filters.to ?? ''}
+                            onChange={(event) =>
+                                visit({
+                                    to: event.target.value || '',
+                                    page: 1,
+                                })
+                            }
+                        />
+                    </div>
+                    <div className="space-y-1">
+                        <Label htmlFor="appointment-report-staff-type">
+                            Staff type
+                        </Label>
+                        <SelectNative
+                            id="appointment-report-staff-type"
+                            value={staffType}
+                            onChange={(event) =>
+                                visit({
+                                    staffType: event.target.value as
+                                        | 'doctor'
+                                        | 'nurse',
+                                    doctorId: null,
+                                    page: 1,
+                                })
+                            }
+                        >
+                            <option value="doctor">Doctor</option>
+                            <option value="nurse">Nurse</option>
+                        </SelectNative>
+                    </div>
+                    <div className="space-y-1">
+                        <Label htmlFor="appointment-report-staff">
+                            {staffType === 'nurse' ? 'Nurse' : 'Doctor'}
+                        </Label>
+                        <SelectNative
+                            id="appointment-report-staff"
+                            value={filters.doctorId ? String(filters.doctorId) : ''}
+                            onChange={(event) =>
+                                visit({
+                                    doctorId: event.target.value
+                                        ? Number(event.target.value)
+                                        : null,
+                                    page: 1,
+                                })
+                            }
+                        >
+                            <option value="">All</option>
+                            {staffOptions.map((staff) => (
+                                <option key={staff.id} value={staff.id}>
+                                    {staff.name}
+                                </option>
+                            ))}
+                        </SelectNative>
+                    </div>
+                    <div className="space-y-1">
+                        <Label htmlFor="appointment-report-patient-type">
+                            Patient type
+                        </Label>
+                        <SelectNative
+                            id="appointment-report-patient-type"
+                            value={filters.patientType ?? 'all'}
+                            onChange={(event) =>
+                                visit({
+                                    patientType: event.target.value as
+                                        | 'all'
+                                        | 'new'
+                                        | 'revisit',
+                                    page: 1,
+                                })
+                            }
+                        >
+                            <option value="all">All</option>
+                            <option value="new">New</option>
+                            <option value="revisit">Revisiting</option>
+                        </SelectNative>
+                    </div>
+                    {hasInvalidRange && (
+                        <p
+                            role="alert"
+                            className="w-full text-xs text-destructive"
+                        >
+                            From date must be on or before to date.
+                        </p>
+                    )}
+                </div>
+                <div ref={printRef} className="report-print-container">
+                    <h2 className="mb-3 text-lg font-semibold">
+                        {report.title} from{' '}
+                        {formatReportDateLocal(filters.from)} to{' '}
+                        {formatReportDateLocal(filters.to)}
+                    </h2>
+                    <Card>
+                        <CardContent className="p-0">
+                            <div className="overflow-x-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>Patient</TableHead>
+                                            <TableHead>
+                                                {staffType === 'nurse'
+                                                    ? 'Nurse'
+                                                    : 'Doctor'}
+                                            </TableHead>
+                                            <TableHead>Visit type</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead>Purpose</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {records.data.length ? (
+                                            records.data.map((record) => (
+                                                <TableRow key={`${staffType}-${record.id}`}>
+                                                    <TableCell>
+                                                        {formatReportDateLocal(
+                                                            record.startsAt,
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="font-medium">
+                                                            {record.patientName ??
+                                                                record.patientId}
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {record.patientId}
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {record.staffName ?? '—'}
+                                                    </TableCell>
+                                                    <TableCell className="capitalize">
+                                                        {record.visitType === 'new'
+                                                            ? 'New'
+                                                            : 'Revisiting'}
+                                                    </TableCell>
+                                                    <TableCell className="capitalize">
+                                                        {record.status.replace('_', ' ')}
+                                                    </TableCell>
+                                                    <TableCell className="max-w-md whitespace-pre-wrap">
+                                                        {record.purpose || '—'}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        ) : (
+                                            <TableRow>
+                                                <TableCell
+                                                    colSpan={6}
+                                                    className="py-10 text-center text-muted-foreground"
+                                                >
+                                                    No appointments found for this
+                                                    period.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+                <div
+                    className={`no-print ${isVisiting ? 'pointer-events-none opacity-60' : ''}`}
+                    aria-busy={isVisiting}
+                >
+                    <Pagination
+                        meta={{
+                            currentPage: records.current_page,
+                            lastPage: records.last_page,
+                            perPage: records.per_page,
+                            total: records.total,
+                        }}
+                        onPageChange={(page) => visit({ page })}
+                        onPerPageChange={(perPage) =>
+                            visit({ perPage, page: 1 })
+                        }
+                    />
+                </div>
+            </div>
+        </ClinicalReportLayout>
+    );
+}
+
 function ClinicalReport({
     active,
     report,
@@ -303,7 +687,7 @@ function ClinicalReport({
 }: {
     active: ClinicalReportKey;
     report: { key: string; title: string; label: string };
-    records: Paginator;
+    records: Paginator<RecordRow>;
     summary: { records: number };
     filters: Filters;
     reports: Record<string, string>;

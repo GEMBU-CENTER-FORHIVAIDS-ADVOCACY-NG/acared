@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults, validateParameters } from './../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\OperationalReportController::exportMethod
 * @see app/Http/Controllers/OperationalReportController.php:57
@@ -70,6 +70,46 @@ exportMethod.head = (args?: { current_team?: string | number } | [current_team: 
 })
 
 /**
+* @see \App\Http\Controllers\OperationalReportController::exportMethod
+* @see app/Http/Controllers/OperationalReportController.php:57
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/employee-deduction/export'
+*/
+const exportMethodForm = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\OperationalReportController::exportMethod
+* @see app/Http/Controllers/OperationalReportController.php:57
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/employee-deduction/export'
+*/
+exportMethodForm.get = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\OperationalReportController::exportMethod
+* @see app/Http/Controllers/OperationalReportController.php:57
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/employee-deduction/export'
+*/
+exportMethodForm.head = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+exportMethod.form = exportMethodForm
+
+/**
 * @see \App\Http\Controllers\OperationalReportController::importMethod
 * @see app/Http/Controllers/OperationalReportController.php:110
 * @param current_team - Default: '$currentTeam'
@@ -127,6 +167,30 @@ importMethod.post = (args?: { current_team?: string | number } | [current_team: 
     url: importMethod.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\OperationalReportController::importMethod
+* @see app/Http/Controllers/OperationalReportController.php:110
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/employee-deduction/import'
+*/
+const importMethodForm = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: importMethod.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\OperationalReportController::importMethod
+* @see app/Http/Controllers/OperationalReportController.php:110
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/employee-deduction/import'
+*/
+importMethodForm.post = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: importMethod.url(args, options),
+    method: 'post',
+})
+
+importMethod.form = importMethodForm
 
 const employeeDeduction = {
     export: Object.assign(exportMethod, exportMethod),

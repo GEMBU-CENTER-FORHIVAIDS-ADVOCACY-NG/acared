@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\V1\LaboratoryController::store
 * @see app/Http/Controllers/Api/V1/LaboratoryController.php:104
@@ -56,6 +56,28 @@ store.post = (args: { laboratory: number | { id: number } } | [laboratory: numbe
     url: store.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\LaboratoryController::store
+* @see app/Http/Controllers/Api/V1/LaboratoryController.php:104
+* @route '/api/v1/laboratories/{laboratory}/results'
+*/
+const storeForm = (args: { laboratory: number | { id: number } } | [laboratory: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\LaboratoryController::store
+* @see app/Http/Controllers/Api/V1/LaboratoryController.php:104
+* @route '/api/v1/laboratories/{laboratory}/results'
+*/
+storeForm.post = (args: { laboratory: number | { id: number } } | [laboratory: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(args, options),
+    method: 'post',
+})
+
+store.form = storeForm
 
 const results = {
     store: Object.assign(store, store),

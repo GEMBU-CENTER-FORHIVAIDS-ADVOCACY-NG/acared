@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 import records from './records'
 /**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::search
@@ -45,6 +45,43 @@ search.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::search
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:68
+* @route '/api/v1/admissions/search'
+*/
+const searchForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: search.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::search
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:68
+* @route '/api/v1/admissions/search'
+*/
+searchForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: search.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::search
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:68
+* @route '/api/v1/admissions/search'
+*/
+searchForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: search.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+search.form = searchForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::history
 * @see app/Http/Controllers/Api/V1/AdmissionController.php:48
 * @route '/api/v1/admissions/history'
@@ -87,6 +124,43 @@ history.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: history.url(options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::history
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:48
+* @route '/api/v1/admissions/history'
+*/
+const historyForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: history.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::history
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:48
+* @route '/api/v1/admissions/history'
+*/
+historyForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: history.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::history
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:48
+* @route '/api/v1/admissions/history'
+*/
+historyForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: history.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+history.form = historyForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::dashboardCounts
@@ -133,6 +207,43 @@ dashboardCounts.head = (options?: RouteQueryOptions): RouteDefinition<'head'> =>
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::dashboardCounts
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:97
+* @route '/api/v1/admissions/dashboard-counts'
+*/
+const dashboardCountsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: dashboardCounts.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::dashboardCounts
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:97
+* @route '/api/v1/admissions/dashboard-counts'
+*/
+dashboardCountsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: dashboardCounts.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::dashboardCounts
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:97
+* @route '/api/v1/admissions/dashboard-counts'
+*/
+dashboardCountsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: dashboardCounts.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+dashboardCounts.form = dashboardCountsForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::index
 * @see app/Http/Controllers/Api/V1/AdmissionController.php:20
 * @route '/api/v1/admissions'
@@ -177,6 +288,43 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::index
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:20
+* @route '/api/v1/admissions'
+*/
+const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::index
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:20
+* @route '/api/v1/admissions'
+*/
+indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::index
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:20
+* @route '/api/v1/admissions'
+*/
+indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::store
 * @see app/Http/Controllers/Api/V1/AdmissionController.php:109
 * @route '/api/v1/admissions'
@@ -209,6 +357,28 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store.url(options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::store
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:109
+* @route '/api/v1/admissions'
+*/
+const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::store
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:109
+* @route '/api/v1/admissions'
+*/
+storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::show
@@ -279,6 +449,43 @@ show.head = (args: { admission: number | { id: number } } | [admission: number |
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::show
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:143
+* @route '/api/v1/admissions/{admission}'
+*/
+const showForm = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::show
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:143
+* @route '/api/v1/admissions/{admission}'
+*/
+showForm.get = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::show
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:143
+* @route '/api/v1/admissions/{admission}'
+*/
+showForm.head = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+show.form = showForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::discharge
 * @see app/Http/Controllers/Api/V1/AdmissionController.php:184
 * @route '/api/v1/admissions/{admission}/discharge'
@@ -335,6 +542,28 @@ discharge.post = (args: { admission: number | { id: number } } | [admission: num
     url: discharge.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::discharge
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:184
+* @route '/api/v1/admissions/{admission}/discharge'
+*/
+const dischargeForm = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: discharge.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::discharge
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:184
+* @route '/api/v1/admissions/{admission}/discharge'
+*/
+dischargeForm.post = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: discharge.url(args, options),
+    method: 'post',
+})
+
+discharge.form = dischargeForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::cancel
@@ -395,6 +624,28 @@ cancel.post = (args: { admission: number | { id: number } } | [admission: number
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::cancel
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:204
+* @route '/api/v1/admissions/{admission}/cancel'
+*/
+const cancelForm = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: cancel.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::cancel
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:204
+* @route '/api/v1/admissions/{admission}/cancel'
+*/
+cancelForm.post = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: cancel.url(args, options),
+    method: 'post',
+})
+
+cancel.form = cancelForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::transfer
 * @see app/Http/Controllers/Api/V1/AdmissionController.php:215
 * @route '/api/v1/admissions/{admission}/transfer'
@@ -451,6 +702,28 @@ transfer.post = (args: { admission: number | { id: number } } | [admission: numb
     url: transfer.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::transfer
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:215
+* @route '/api/v1/admissions/{admission}/transfer'
+*/
+const transferForm = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: transfer.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::transfer
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:215
+* @route '/api/v1/admissions/{admission}/transfer'
+*/
+transferForm.post = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: transfer.url(args, options),
+    method: 'post',
+})
+
+transfer.form = transferForm
 
 const admissions = {
     search: Object.assign(search, search),

@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\V1\NursingController::store
 * @see app/Http/Controllers/Api/V1/NursingController.php:70
@@ -56,6 +56,28 @@ store.post = (args: { nursing: number | { id: number } } | [nursing: number | { 
     url: store.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::store
+* @see app/Http/Controllers/Api/V1/NursingController.php:70
+* @route '/api/v1/nursing/{nursing}/vitals'
+*/
+const storeForm = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::store
+* @see app/Http/Controllers/Api/V1/NursingController.php:70
+* @route '/api/v1/nursing/{nursing}/vitals'
+*/
+storeForm.post = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(args, options),
+    method: 'post',
+})
+
+store.form = storeForm
 
 const vitals = {
     store: Object.assign(store, store),

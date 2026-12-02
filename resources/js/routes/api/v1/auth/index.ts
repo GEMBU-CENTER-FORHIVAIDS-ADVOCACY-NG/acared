@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition } from './../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\V1\AuthController::login
 * @see app/Http/Controllers/Api/V1/AuthController.php:14
@@ -34,6 +34,28 @@ login.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\AuthController::login
+* @see app/Http/Controllers/Api/V1/AuthController.php:14
+* @route '/api/v1/auth/login'
+*/
+const loginForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: login.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AuthController::login
+* @see app/Http/Controllers/Api/V1/AuthController.php:14
+* @route '/api/v1/auth/login'
+*/
+loginForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: login.url(options),
+    method: 'post',
+})
+
+login.form = loginForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\AuthController::logout
 * @see app/Http/Controllers/Api/V1/AuthController.php:39
 * @route '/api/v1/auth/logout'
@@ -66,6 +88,28 @@ logout.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: logout.url(options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\AuthController::logout
+* @see app/Http/Controllers/Api/V1/AuthController.php:39
+* @route '/api/v1/auth/logout'
+*/
+const logoutForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: logout.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AuthController::logout
+* @see app/Http/Controllers/Api/V1/AuthController.php:39
+* @route '/api/v1/auth/logout'
+*/
+logoutForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: logout.url(options),
+    method: 'post',
+})
+
+logout.form = logoutForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\AuthController::me
@@ -110,6 +154,43 @@ me.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: me.url(options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\AuthController::me
+* @see app/Http/Controllers/Api/V1/AuthController.php:50
+* @route '/api/v1/auth/me'
+*/
+const meForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: me.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AuthController::me
+* @see app/Http/Controllers/Api/V1/AuthController.php:50
+* @route '/api/v1/auth/me'
+*/
+meForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: me.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AuthController::me
+* @see app/Http/Controllers/Api/V1/AuthController.php:50
+* @route '/api/v1/auth/me'
+*/
+meForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: me.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+me.form = meForm
 
 const auth = {
     login: Object.assign(login, login),

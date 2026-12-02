@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults, validateParameters } from './../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../wayfinder'
 import admissions from './admissions'
 import patients from './patients'
 import records from './records'
@@ -73,6 +73,46 @@ index.head = (args?: { current_team?: string | number } | [current_team: string 
 })
 
 /**
+* @see \App\Http\Controllers\ConsultantWardRoundController::index
+* @see app/Http/Controllers/ConsultantWardRoundController.php:80
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds'
+*/
+const indexForm = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::index
+* @see app/Http/Controllers/ConsultantWardRoundController.php:80
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds'
+*/
+indexForm.get = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::index
+* @see app/Http/Controllers/ConsultantWardRoundController.php:80
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds'
+*/
+indexForm.head = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
+
+/**
 * @see \App\Http\Controllers\ConsultantWardRoundController::show
 * @see app/Http/Controllers/ConsultantWardRoundController.php:156
 * @param current_team - Default: '$currentTeam'
@@ -142,6 +182,46 @@ show.head = (args: { current_team?: string | number, ward: number | { id: number
     url: show.url(args, options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::show
+* @see app/Http/Controllers/ConsultantWardRoundController.php:156
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/{ward}'
+*/
+const showForm = (args: { current_team?: string | number, ward: number | { id: number } } | [current_team: string | number, ward: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::show
+* @see app/Http/Controllers/ConsultantWardRoundController.php:156
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/{ward}'
+*/
+showForm.get = (args: { current_team?: string | number, ward: number | { id: number } } | [current_team: string | number, ward: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::show
+* @see app/Http/Controllers/ConsultantWardRoundController.php:156
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/{ward}'
+*/
+showForm.head = (args: { current_team?: string | number, ward: number | { id: number } } | [current_team: string | number, ward: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+show.form = showForm
 
 /**
 * @see \App\Http\Controllers\ConsultantWardRoundController::view
@@ -219,6 +299,46 @@ view.head = (args: { current_team?: string | number, admission: number | { id: n
 })
 
 /**
+* @see \App\Http\Controllers\ConsultantWardRoundController::view
+* @see app/Http/Controllers/ConsultantWardRoundController.php:204
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/admissions/{admission}/{section?}'
+*/
+const viewForm = (args: { current_team?: string | number, admission: number | { id: number }, section?: string | number } | [current_team: string | number, admission: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: view.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::view
+* @see app/Http/Controllers/ConsultantWardRoundController.php:204
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/admissions/{admission}/{section?}'
+*/
+viewForm.get = (args: { current_team?: string | number, admission: number | { id: number }, section?: string | number } | [current_team: string | number, admission: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: view.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::view
+* @see app/Http/Controllers/ConsultantWardRoundController.php:204
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/admissions/{admission}/{section?}'
+*/
+viewForm.head = (args: { current_team?: string | number, admission: number | { id: number }, section?: string | number } | [current_team: string | number, admission: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: view.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+view.form = viewForm
+
+/**
 * @see \App\Http\Controllers\ConsultantWardRoundController::admit
 * @see app/Http/Controllers/ConsultantWardRoundController.php:259
 * @param current_team - Default: '$currentTeam'
@@ -277,6 +397,30 @@ admit.post = (args: { current_team?: string | number, ward: number | { id: numbe
     url: admit.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::admit
+* @see app/Http/Controllers/ConsultantWardRoundController.php:259
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/{ward}/admit'
+*/
+const admitForm = (args: { current_team?: string | number, ward: number | { id: number } } | [current_team: string | number, ward: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: admit.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::admit
+* @see app/Http/Controllers/ConsultantWardRoundController.php:259
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/{ward}/admit'
+*/
+admitForm.post = (args: { current_team?: string | number, ward: number | { id: number } } | [current_team: string | number, ward: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: admit.url(args, options),
+    method: 'post',
+})
+
+admit.form = admitForm
 
 /**
 * @see \App\Http\Controllers\ConsultantWardRoundController::cancelAdmission
@@ -339,6 +483,40 @@ cancelAdmission.patch = (args: { current_team?: string | number, admission: numb
 })
 
 /**
+* @see \App\Http\Controllers\ConsultantWardRoundController::cancelAdmission
+* @see app/Http/Controllers/ConsultantWardRoundController.php:290
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/admissions/{admission}/cancel'
+*/
+const cancelAdmissionForm = (args: { current_team?: string | number, admission: number | { id: number } } | [current_team: string | number, admission: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: cancelAdmission.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::cancelAdmission
+* @see app/Http/Controllers/ConsultantWardRoundController.php:290
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/admissions/{admission}/cancel'
+*/
+cancelAdmissionForm.patch = (args: { current_team?: string | number, admission: number | { id: number } } | [current_team: string | number, admission: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: cancelAdmission.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+cancelAdmission.form = cancelAdmissionForm
+
+/**
 * @see \App\Http\Controllers\ConsultantWardRoundController::discharge
 * @see app/Http/Controllers/ConsultantWardRoundController.php:299
 * @param current_team - Default: '$currentTeam'
@@ -399,6 +577,40 @@ discharge.patch = (args: { current_team?: string | number, admission: number | {
 })
 
 /**
+* @see \App\Http\Controllers\ConsultantWardRoundController::discharge
+* @see app/Http/Controllers/ConsultantWardRoundController.php:299
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/admissions/{admission}/discharge'
+*/
+const dischargeForm = (args: { current_team?: string | number, admission: number | { id: number } } | [current_team: string | number, admission: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: discharge.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\ConsultantWardRoundController::discharge
+* @see app/Http/Controllers/ConsultantWardRoundController.php:299
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/admissions/{admission}/discharge'
+*/
+dischargeForm.patch = (args: { current_team?: string | number, admission: number | { id: number } } | [current_team: string | number, admission: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: discharge.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+discharge.form = dischargeForm
+
+/**
 * @see \App\Http\Controllers\WardRoundBillingController::billing
 * @see app/Http/Controllers/WardRoundBillingController.php:21
 * @param current_team - Default: '$currentTeam'
@@ -456,6 +668,30 @@ billing.post = (args?: { current_team?: string | number } | [current_team: strin
     url: billing.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\WardRoundBillingController::billing
+* @see app/Http/Controllers/WardRoundBillingController.php:21
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/billing'
+*/
+const billingForm = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: billing.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\WardRoundBillingController::billing
+* @see app/Http/Controllers/WardRoundBillingController.php:21
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/consultant/ward-rounds/billing'
+*/
+billingForm.post = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: billing.url(args, options),
+    method: 'post',
+})
+
+billing.form = billingForm
 
 const wardRounds = {
     index: Object.assign(index, index),

@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\V1\WardController::index
 * @see app/Http/Controllers/Api/V1/WardController.php:19
@@ -44,6 +44,43 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\WardController::index
+* @see app/Http/Controllers/Api/V1/WardController.php:19
+* @route '/api/v1/wards'
+*/
+const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::index
+* @see app/Http/Controllers/Api/V1/WardController.php:19
+* @route '/api/v1/wards'
+*/
+indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::index
+* @see app/Http/Controllers/Api/V1/WardController.php:19
+* @route '/api/v1/wards'
+*/
+indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\WardController::store
 * @see app/Http/Controllers/Api/V1/WardController.php:52
 * @route '/api/v1/wards'
@@ -78,6 +115,28 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\WardController::store
+* @see app/Http/Controllers/Api/V1/WardController.php:52
+* @route '/api/v1/wards'
+*/
+const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::store
+* @see app/Http/Controllers/Api/V1/WardController.php:52
+* @route '/api/v1/wards'
+*/
+storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+store.form = storeForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\WardController::bulkDestroy
 * @see app/Http/Controllers/Api/V1/WardController.php:145
 * @route '/api/v1/wards/bulk-delete'
@@ -110,6 +169,28 @@ bulkDestroy.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: bulkDestroy.url(options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::bulkDestroy
+* @see app/Http/Controllers/Api/V1/WardController.php:145
+* @route '/api/v1/wards/bulk-delete'
+*/
+const bulkDestroyForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: bulkDestroy.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::bulkDestroy
+* @see app/Http/Controllers/Api/V1/WardController.php:145
+* @route '/api/v1/wards/bulk-delete'
+*/
+bulkDestroyForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: bulkDestroy.url(options),
+    method: 'post',
+})
+
+bulkDestroy.form = bulkDestroyForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\WardController::restore
@@ -164,6 +245,28 @@ restore.post = (args: { ward: string | number } | [ward: string | number ] | str
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\WardController::restore
+* @see app/Http/Controllers/Api/V1/WardController.php:169
+* @route '/api/v1/wards/{ward}/restore'
+*/
+const restoreForm = (args: { ward: string | number } | [ward: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: restore.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::restore
+* @see app/Http/Controllers/Api/V1/WardController.php:169
+* @route '/api/v1/wards/{ward}/restore'
+*/
+restoreForm.post = (args: { ward: string | number } | [ward: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: restore.url(args, options),
+    method: 'post',
+})
+
+restore.form = restoreForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\WardController::forceDestroy
 * @see app/Http/Controllers/Api/V1/WardController.php:179
 * @route '/api/v1/wards/{ward}/force'
@@ -214,6 +317,38 @@ forceDestroy.delete = (args: { ward: string | number } | [ward: string | number 
     url: forceDestroy.url(args, options),
     method: 'delete',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::forceDestroy
+* @see app/Http/Controllers/Api/V1/WardController.php:179
+* @route '/api/v1/wards/{ward}/force'
+*/
+const forceDestroyForm = (args: { ward: string | number } | [ward: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: forceDestroy.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::forceDestroy
+* @see app/Http/Controllers/Api/V1/WardController.php:179
+* @route '/api/v1/wards/{ward}/force'
+*/
+forceDestroyForm.delete = (args: { ward: string | number } | [ward: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: forceDestroy.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+forceDestroy.form = forceDestroyForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\WardController::show
@@ -284,6 +419,43 @@ show.head = (args: { ward: number | { id: number } } | [ward: number | { id: num
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\WardController::show
+* @see app/Http/Controllers/Api/V1/WardController.php:43
+* @route '/api/v1/wards/{ward}'
+*/
+const showForm = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::show
+* @see app/Http/Controllers/Api/V1/WardController.php:43
+* @route '/api/v1/wards/{ward}'
+*/
+showForm.get = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::show
+* @see app/Http/Controllers/Api/V1/WardController.php:43
+* @route '/api/v1/wards/{ward}'
+*/
+showForm.head = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+show.form = showForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\WardController::update
 * @see app/Http/Controllers/Api/V1/WardController.php:89
 * @route '/api/v1/wards/{ward}'
@@ -352,6 +524,53 @@ update.patch = (args: { ward: number | { id: number } } | [ward: number | { id: 
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\WardController::update
+* @see app/Http/Controllers/Api/V1/WardController.php:89
+* @route '/api/v1/wards/{ward}'
+*/
+const updateForm = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::update
+* @see app/Http/Controllers/Api/V1/WardController.php:89
+* @route '/api/v1/wards/{ward}'
+*/
+updateForm.put = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::update
+* @see app/Http/Controllers/Api/V1/WardController.php:89
+* @route '/api/v1/wards/{ward}'
+*/
+updateForm.patch = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+update.form = updateForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\WardController::destroy
 * @see app/Http/Controllers/Api/V1/WardController.php:132
 * @route '/api/v1/wards/{ward}'
@@ -410,6 +629,38 @@ destroy.delete = (args: { ward: number | { id: number } } | [ward: number | { id
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\WardController::destroy
+* @see app/Http/Controllers/Api/V1/WardController.php:132
+* @route '/api/v1/wards/{ward}'
+*/
+const destroyForm = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroy.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\WardController::destroy
+* @see app/Http/Controllers/Api/V1/WardController.php:132
+* @route '/api/v1/wards/{ward}'
+*/
+destroyForm.delete = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroy.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+destroy.form = destroyForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\AdmissionController::admit
 * @see app/Http/Controllers/Api/V1/AdmissionController.php:150
 * @route '/api/v1/wards/{ward}/admit'
@@ -466,6 +717,28 @@ admit.post = (args: { ward: number | { id: number } } | [ward: number | { id: nu
     url: admit.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::admit
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:150
+* @route '/api/v1/wards/{ward}/admit'
+*/
+const admitForm = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: admit.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\AdmissionController::admit
+* @see app/Http/Controllers/Api/V1/AdmissionController.php:150
+* @route '/api/v1/wards/{ward}/admit'
+*/
+admitForm.post = (args: { ward: number | { id: number } } | [ward: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: admit.url(args, options),
+    method: 'post',
+})
+
+admit.form = admitForm
 
 const wards = {
     index: Object.assign(index, index),

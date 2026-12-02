@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\V1\CategoryController::index
 * @see app/Http/Controllers/Api/V1/CategoryController.php:15
@@ -42,6 +42,43 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: index.url(options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::index
+* @see app/Http/Controllers/Api/V1/CategoryController.php:15
+* @route '/api/v1/categories'
+*/
+const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::index
+* @see app/Http/Controllers/Api/V1/CategoryController.php:15
+* @route '/api/v1/categories'
+*/
+indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::index
+* @see app/Http/Controllers/Api/V1/CategoryController.php:15
+* @route '/api/v1/categories'
+*/
+indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\CategoryController::show
@@ -112,6 +149,43 @@ show.head = (args: { category: number | { id: number } } | [category: number | {
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\CategoryController::show
+* @see app/Http/Controllers/Api/V1/CategoryController.php:38
+* @route '/api/v1/categories/{category}'
+*/
+const showForm = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::show
+* @see app/Http/Controllers/Api/V1/CategoryController.php:38
+* @route '/api/v1/categories/{category}'
+*/
+showForm.get = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::show
+* @see app/Http/Controllers/Api/V1/CategoryController.php:38
+* @route '/api/v1/categories/{category}'
+*/
+showForm.head = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+show.form = showForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\CategoryController::store
 * @see app/Http/Controllers/Api/V1/CategoryController.php:28
 * @route '/api/v1/categories'
@@ -144,6 +218,28 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store.url(options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::store
+* @see app/Http/Controllers/Api/V1/CategoryController.php:28
+* @route '/api/v1/categories'
+*/
+const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::store
+* @see app/Http/Controllers/Api/V1/CategoryController.php:28
+* @route '/api/v1/categories'
+*/
+storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\CategoryController::update
@@ -214,6 +310,53 @@ update.patch = (args: { category: number | { id: number } } | [category: number 
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\CategoryController::update
+* @see app/Http/Controllers/Api/V1/CategoryController.php:43
+* @route '/api/v1/categories/{category}'
+*/
+const updateForm = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::update
+* @see app/Http/Controllers/Api/V1/CategoryController.php:43
+* @route '/api/v1/categories/{category}'
+*/
+updateForm.put = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::update
+* @see app/Http/Controllers/Api/V1/CategoryController.php:43
+* @route '/api/v1/categories/{category}'
+*/
+updateForm.patch = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+update.form = updateForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\CategoryController::destroy
 * @see app/Http/Controllers/Api/V1/CategoryController.php:50
 * @route '/api/v1/categories/{category}'
@@ -270,6 +413,38 @@ destroy.delete = (args: { category: number | { id: number } } | [category: numbe
     url: destroy.url(args, options),
     method: 'delete',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::destroy
+* @see app/Http/Controllers/Api/V1/CategoryController.php:50
+* @route '/api/v1/categories/{category}'
+*/
+const destroyForm = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroy.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\CategoryController::destroy
+* @see app/Http/Controllers/Api/V1/CategoryController.php:50
+* @route '/api/v1/categories/{category}'
+*/
+destroyForm.delete = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroy.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+destroy.form = destroyForm
 
 const categories = {
     index: Object.assign(index, index),

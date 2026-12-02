@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\V1\BillingController::index
 * @see app/Http/Controllers/Api/V1/BillingController.php:26
@@ -44,6 +44,43 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\BillingController::index
+* @see app/Http/Controllers/Api/V1/BillingController.php:26
+* @route '/api/v1/billings'
+*/
+const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::index
+* @see app/Http/Controllers/Api/V1/BillingController.php:26
+* @route '/api/v1/billings'
+*/
+indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::index
+* @see app/Http/Controllers/Api/V1/BillingController.php:26
+* @route '/api/v1/billings'
+*/
+indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\BillingController::history
 * @see app/Http/Controllers/Api/V1/BillingController.php:56
 * @route '/api/v1/billings/history'
@@ -86,6 +123,43 @@ history.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: history.url(options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::history
+* @see app/Http/Controllers/Api/V1/BillingController.php:56
+* @route '/api/v1/billings/history'
+*/
+const historyForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: history.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::history
+* @see app/Http/Controllers/Api/V1/BillingController.php:56
+* @route '/api/v1/billings/history'
+*/
+historyForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: history.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::history
+* @see app/Http/Controllers/Api/V1/BillingController.php:56
+* @route '/api/v1/billings/history'
+*/
+historyForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: history.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+history.form = historyForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\BillingController::options
@@ -133,6 +207,49 @@ options.head = (routeOptions?: RouteQueryOptions): RouteDefinition<'head'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\BillingController::options
+* @see app/Http/Controllers/Api/V1/BillingController.php:78
+* @route '/api/v1/billings/options'
+*/
+const optionsForm = (routeOptions?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: options.url(
+
+    routeOptions
+   ),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::options
+* @see app/Http/Controllers/Api/V1/BillingController.php:78
+* @route '/api/v1/billings/options'
+*/
+optionsForm.get = (routeOptions?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: options.url(
+
+    routeOptions
+   ),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::options
+* @see app/Http/Controllers/Api/V1/BillingController.php:78
+* @route '/api/v1/billings/options'
+*/
+optionsForm.head = (routeOptions?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: options.url({
+        [routeOptions?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(routeOptions?.query ?? routeOptions?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+options.form = optionsForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\BillingController::store
 * @see app/Http/Controllers/Api/V1/BillingController.php:99
 * @route '/api/v1/billings'
@@ -165,6 +282,28 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store.url(options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::store
+* @see app/Http/Controllers/Api/V1/BillingController.php:99
+* @route '/api/v1/billings'
+*/
+const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::store
+* @see app/Http/Controllers/Api/V1/BillingController.php:99
+* @route '/api/v1/billings'
+*/
+storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\BillingController::show
@@ -235,6 +374,43 @@ show.head = (args: { billing: number | { id: number } } | [billing: number | { i
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\BillingController::show
+* @see app/Http/Controllers/Api/V1/BillingController.php:49
+* @route '/api/v1/billings/{billing}'
+*/
+const showForm = (args: { billing: number | { id: number } } | [billing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::show
+* @see app/Http/Controllers/Api/V1/BillingController.php:49
+* @route '/api/v1/billings/{billing}'
+*/
+showForm.get = (args: { billing: number | { id: number } } | [billing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::show
+* @see app/Http/Controllers/Api/V1/BillingController.php:49
+* @route '/api/v1/billings/{billing}'
+*/
+showForm.head = (args: { billing: number | { id: number } } | [billing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+show.form = showForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\BillingController::pay
 * @see app/Http/Controllers/Api/V1/BillingController.php:143
 * @route '/api/v1/billings/pay'
@@ -267,6 +443,28 @@ pay.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: pay.url(options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::pay
+* @see app/Http/Controllers/Api/V1/BillingController.php:143
+* @route '/api/v1/billings/pay'
+*/
+const payForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: pay.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\BillingController::pay
+* @see app/Http/Controllers/Api/V1/BillingController.php:143
+* @route '/api/v1/billings/pay'
+*/
+payForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: pay.url(options),
+    method: 'post',
+})
+
+pay.form = payForm
 
 const billings = {
     index: Object.assign(index, index),

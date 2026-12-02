@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\V1\PatientController::formOptions
 * @see app/Http/Controllers/Api/V1/PatientController.php:63
@@ -44,6 +44,43 @@ formOptions.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\PatientController::formOptions
+* @see app/Http/Controllers/Api/V1/PatientController.php:63
+* @route '/api/v1/patients/form-options'
+*/
+const formOptionsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: formOptions.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::formOptions
+* @see app/Http/Controllers/Api/V1/PatientController.php:63
+* @route '/api/v1/patients/form-options'
+*/
+formOptionsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: formOptions.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::formOptions
+* @see app/Http/Controllers/Api/V1/PatientController.php:63
+* @route '/api/v1/patients/form-options'
+*/
+formOptionsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: formOptions.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+formOptions.form = formOptionsForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\PatientController::index
 * @see app/Http/Controllers/Api/V1/PatientController.php:19
 * @route '/api/v1/patients'
@@ -86,6 +123,43 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: index.url(options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::index
+* @see app/Http/Controllers/Api/V1/PatientController.php:19
+* @route '/api/v1/patients'
+*/
+const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::index
+* @see app/Http/Controllers/Api/V1/PatientController.php:19
+* @route '/api/v1/patients'
+*/
+indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::index
+* @see app/Http/Controllers/Api/V1/PatientController.php:19
+* @route '/api/v1/patients'
+*/
+indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\PatientController::show
@@ -156,6 +230,43 @@ show.head = (args: { patient: string | { slug: string } } | [patient: string | {
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\PatientController::show
+* @see app/Http/Controllers/Api/V1/PatientController.php:49
+* @route '/api/v1/patients/{patient}'
+*/
+const showForm = (args: { patient: string | { slug: string } } | [patient: string | { slug: string } ] | string | { slug: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::show
+* @see app/Http/Controllers/Api/V1/PatientController.php:49
+* @route '/api/v1/patients/{patient}'
+*/
+showForm.get = (args: { patient: string | { slug: string } } | [patient: string | { slug: string } ] | string | { slug: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::show
+* @see app/Http/Controllers/Api/V1/PatientController.php:49
+* @route '/api/v1/patients/{patient}'
+*/
+showForm.head = (args: { patient: string | { slug: string } } | [patient: string | { slug: string } ] | string | { slug: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+show.form = showForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\PatientController::store
 * @see app/Http/Controllers/Api/V1/PatientController.php:38
 * @route '/api/v1/patients'
@@ -188,6 +299,28 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store.url(options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::store
+* @see app/Http/Controllers/Api/V1/PatientController.php:38
+* @route '/api/v1/patients'
+*/
+const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::store
+* @see app/Http/Controllers/Api/V1/PatientController.php:38
+* @route '/api/v1/patients'
+*/
+storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\PatientController::update
@@ -256,6 +389,53 @@ update.patch = (args: { patient: string | { slug: string } } | [patient: string 
     url: update.url(args, options),
     method: 'patch',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::update
+* @see app/Http/Controllers/Api/V1/PatientController.php:56
+* @route '/api/v1/patients/{patient}'
+*/
+const updateForm = (args: { patient: string | { slug: string } } | [patient: string | { slug: string } ] | string | { slug: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::update
+* @see app/Http/Controllers/Api/V1/PatientController.php:56
+* @route '/api/v1/patients/{patient}'
+*/
+updateForm.put = (args: { patient: string | { slug: string } } | [patient: string | { slug: string } ] | string | { slug: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\PatientController::update
+* @see app/Http/Controllers/Api/V1/PatientController.php:56
+* @route '/api/v1/patients/{patient}'
+*/
+updateForm.patch = (args: { patient: string | { slug: string } } | [patient: string | { slug: string } ] | string | { slug: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+update.form = updateForm
 
 const patients = {
     formOptions: Object.assign(formOptions, formOptions),

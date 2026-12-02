@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\V1\ClinicalRecordController::index
 * @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:73
@@ -66,6 +66,43 @@ index.head = (args: { admission: number | { id: number } } | [admission: number 
     url: index.url(args, options),
     method: 'head',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::index
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:73
+* @route '/api/v1/admissions/{admission}/records'
+*/
+const indexForm = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::index
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:73
+* @route '/api/v1/admissions/{admission}/records'
+*/
+indexForm.get = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::index
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:73
+* @route '/api/v1/admissions/{admission}/records'
+*/
+indexForm.head = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\ClinicalRecordController::options
@@ -137,6 +174,49 @@ options.head = (args: { admission: number | { id: number } } | [admission: numbe
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::options
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:68
+* @route '/api/v1/admissions/{admission}/records/options'
+*/
+const optionsForm = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, routeOptions?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: options.url(
+    args,
+    routeOptions
+   ),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::options
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:68
+* @route '/api/v1/admissions/{admission}/records/options'
+*/
+optionsForm.get = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, routeOptions?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: options.url(
+    args,
+    routeOptions
+   ),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::options
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:68
+* @route '/api/v1/admissions/{admission}/records/options'
+*/
+optionsForm.head = (args: { admission: number | { id: number } } | [admission: number | { id: number } ] | number | { id: number }, routeOptions?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: options.url(args, {
+        [routeOptions?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(routeOptions?.query ?? routeOptions?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+options.form = optionsForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\ClinicalRecordController::store
 * @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:88
 * @route '/api/v1/admissions/{admission}/records/{type}'
@@ -188,6 +268,28 @@ store.post = (args: { admission: number | { id: number }, type: string | number 
     url: store.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::store
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:88
+* @route '/api/v1/admissions/{admission}/records/{type}'
+*/
+const storeForm = (args: { admission: number | { id: number }, type: string | number } | [admission: number | { id: number }, type: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::store
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:88
+* @route '/api/v1/admissions/{admission}/records/{type}'
+*/
+storeForm.post = (args: { admission: number | { id: number }, type: string | number } | [admission: number | { id: number }, type: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(args, options),
+    method: 'post',
+})
+
+store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\ClinicalRecordController::update
@@ -256,6 +358,53 @@ update.patch = (args: { admission: number | { id: number }, type: string | numbe
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::update
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:98
+* @route '/api/v1/admissions/{admission}/records/{type}/{record}'
+*/
+const updateForm = (args: { admission: number | { id: number }, type: string | number, record: string | number } | [admission: number | { id: number }, type: string | number, record: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::update
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:98
+* @route '/api/v1/admissions/{admission}/records/{type}/{record}'
+*/
+updateForm.put = (args: { admission: number | { id: number }, type: string | number, record: string | number } | [admission: number | { id: number }, type: string | number, record: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::update
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:98
+* @route '/api/v1/admissions/{admission}/records/{type}/{record}'
+*/
+updateForm.patch = (args: { admission: number | { id: number }, type: string | number, record: string | number } | [admission: number | { id: number }, type: string | number, record: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: update.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PATCH',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+update.form = updateForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\ClinicalRecordController::destroy
 * @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:108
 * @route '/api/v1/admissions/{admission}/records/{type}/{record}'
@@ -310,6 +459,38 @@ destroy.delete = (args: { admission: number | { id: number }, type: string | num
     url: destroy.url(args, options),
     method: 'delete',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::destroy
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:108
+* @route '/api/v1/admissions/{admission}/records/{type}/{record}'
+*/
+const destroyForm = (args: { admission: number | { id: number }, type: string | number, record: string | number } | [admission: number | { id: number }, type: string | number, record: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroy.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\ClinicalRecordController::destroy
+* @see app/Http/Controllers/Api/V1/ClinicalRecordController.php:108
+* @route '/api/v1/admissions/{admission}/records/{type}/{record}'
+*/
+destroyForm.delete = (args: { admission: number | { id: number }, type: string | number, record: string | number } | [admission: number | { id: number }, type: string | number, record: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroy.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+destroy.form = destroyForm
 
 const records = {
     index: Object.assign(index, index),

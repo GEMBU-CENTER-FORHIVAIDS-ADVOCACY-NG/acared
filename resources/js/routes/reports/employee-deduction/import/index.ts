@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults, validateParameters } from './../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\OperationalReportController::preview
 * @see app/Http/Controllers/OperationalReportController.php:79
@@ -58,3 +58,26 @@ preview.post = (args?: { current_team?: string | number } | [current_team: strin
     method: 'post',
 })
 
+/**
+* @see \App\Http\Controllers\OperationalReportController::preview
+* @see app/Http/Controllers/OperationalReportController.php:79
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/employee-deduction/import/preview'
+*/
+const previewForm = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: preview.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\OperationalReportController::preview
+* @see app/Http/Controllers/OperationalReportController.php:79
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/reports/employee-deduction/import/preview'
+*/
+previewForm.post = (args?: { current_team?: string | number } | [current_team: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: preview.url(args, options),
+    method: 'post',
+})
+
+preview.form = previewForm

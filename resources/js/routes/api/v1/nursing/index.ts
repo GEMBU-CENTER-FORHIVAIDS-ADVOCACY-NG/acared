@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 import records from './records'
 import vitals from './vitals'
 /**
@@ -46,6 +46,43 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\NursingController::index
+* @see app/Http/Controllers/Api/V1/NursingController.php:21
+* @route '/api/v1/nursing'
+*/
+const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::index
+* @see app/Http/Controllers/Api/V1/NursingController.php:21
+* @route '/api/v1/nursing'
+*/
+indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::index
+* @see app/Http/Controllers/Api/V1/NursingController.php:21
+* @route '/api/v1/nursing'
+*/
+indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\NursingController::store
 * @see app/Http/Controllers/Api/V1/NursingController.php:37
 * @route '/api/v1/nursing'
@@ -78,6 +115,28 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: store.url(options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::store
+* @see app/Http/Controllers/Api/V1/NursingController.php:37
+* @route '/api/v1/nursing'
+*/
+const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::store
+* @see app/Http/Controllers/Api/V1/NursingController.php:37
+* @route '/api/v1/nursing'
+*/
+storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store.url(options),
+    method: 'post',
+})
+
+store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\NursingController::show
@@ -148,6 +207,43 @@ show.head = (args: { nursing: number | { id: number } } | [nursing: number | { i
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\NursingController::show
+* @see app/Http/Controllers/Api/V1/NursingController.php:52
+* @route '/api/v1/nursing/{nursing}'
+*/
+const showForm = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::show
+* @see app/Http/Controllers/Api/V1/NursingController.php:52
+* @route '/api/v1/nursing/{nursing}'
+*/
+showForm.get = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::show
+* @see app/Http/Controllers/Api/V1/NursingController.php:52
+* @route '/api/v1/nursing/{nursing}'
+*/
+showForm.head = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+show.form = showForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\NursingController::start
 * @see app/Http/Controllers/Api/V1/NursingController.php:59
 * @route '/api/v1/nursing/{nursing}/start'
@@ -204,6 +300,28 @@ start.post = (args: { nursing: number | { id: number } } | [nursing: number | { 
     url: start.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::start
+* @see app/Http/Controllers/Api/V1/NursingController.php:59
+* @route '/api/v1/nursing/{nursing}/start'
+*/
+const startForm = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: start.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::start
+* @see app/Http/Controllers/Api/V1/NursingController.php:59
+* @route '/api/v1/nursing/{nursing}/start'
+*/
+startForm.post = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: start.url(args, options),
+    method: 'post',
+})
+
+start.form = startForm
 
 /**
 * @see \App\Http\Controllers\Api\V1\NursingController::complete
@@ -264,6 +382,28 @@ complete.post = (args: { nursing: number | { id: number } } | [nursing: number |
 })
 
 /**
+* @see \App\Http\Controllers\Api\V1\NursingController::complete
+* @see app/Http/Controllers/Api/V1/NursingController.php:101
+* @route '/api/v1/nursing/{nursing}/complete'
+*/
+const completeForm = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: complete.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::complete
+* @see app/Http/Controllers/Api/V1/NursingController.php:101
+* @route '/api/v1/nursing/{nursing}/complete'
+*/
+completeForm.post = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: complete.url(args, options),
+    method: 'post',
+})
+
+complete.form = completeForm
+
+/**
 * @see \App\Http\Controllers\Api\V1\NursingController::transfer
 * @see app/Http/Controllers/Api/V1/NursingController.php:108
 * @route '/api/v1/nursing/{nursing}/transfer'
@@ -320,6 +460,28 @@ transfer.post = (args: { nursing: number | { id: number } } | [nursing: number |
     url: transfer.url(args, options),
     method: 'post',
 })
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::transfer
+* @see app/Http/Controllers/Api/V1/NursingController.php:108
+* @route '/api/v1/nursing/{nursing}/transfer'
+*/
+const transferForm = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: transfer.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\V1\NursingController::transfer
+* @see app/Http/Controllers/Api/V1/NursingController.php:108
+* @route '/api/v1/nursing/{nursing}/transfer'
+*/
+transferForm.post = (args: { nursing: number | { id: number } } | [nursing: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: transfer.url(args, options),
+    method: 'post',
+})
+
+transfer.form = transferForm
 
 const nursing = {
     index: Object.assign(index, index),
