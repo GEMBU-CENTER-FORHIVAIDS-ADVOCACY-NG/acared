@@ -4,6 +4,7 @@ import { index as laboratoryTestsIndex } from '@/routes/reports/laboratory-tests
 
 export type ClinicalReportKey =
     | 'dashboard'
+    | 'appointments'
     | 'complaints'
     | 'diagnoses'
     | 'examinations'
@@ -21,6 +22,15 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
         title: 'Clinical overview',
         getUrl: (team) =>
             clinicalReportsIndex.url({ current_team: team }),
+    },
+    {
+        key: 'appointments',
+        title: 'Appointments report',
+        getUrl: (team) =>
+            clinicalReportsIndex.url({
+                current_team: team,
+                report: 'appointments',
+            }),
     },
     {
         key: 'complaints',

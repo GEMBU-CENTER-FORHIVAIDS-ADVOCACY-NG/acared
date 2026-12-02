@@ -284,6 +284,7 @@ export default function BillingHistory({
                                     <TableHead>Patient</TableHead>
                                     <TableHead>Cashier</TableHead>
                                     <TableHead>Billable Type</TableHead>
+                                    <TableHead>Payment Method</TableHead>
                                     <TableHead
                                         aria-sort={
                                             filters.sort === 'total'
@@ -349,7 +350,7 @@ export default function BillingHistory({
                                 {billings.data.length === 0 ? (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={8}
+                                            colSpan={9}
                                             className="py-10 text-center text-muted-foreground"
                                         >
                                             No billings found.
@@ -372,6 +373,9 @@ export default function BillingHistory({
                                             </TableCell>
                                             <TableCell>
                                                 {billing.billableType ?? '—'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {billing.paymentMethod ?? '—'}
                                             </TableCell>
                                             <TableCell>
                                                 {billing.total.toLocaleString()}

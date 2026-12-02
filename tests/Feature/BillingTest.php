@@ -83,6 +83,27 @@ test('the billings history lists all billings with a summed total', function () 
             ->where('summary.count', 3));
 });
 
+test('the billings history includes payment method for paid bills', function () {
+    $user = User::factory()->create();
+    $cash = teamMethod($user, 'Cash');
+    $billing = teamBilling($user, ['status' => 'paid', 'total' => 3000, 'created_at' => now()]);
+    Payment::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $billing->patient_id,
+        'user_id' => $user->getKey(),
+        'billing_id' => $billing->getKey(),
+        'method_id' => $cash->getKey(),
+        'amount' => 3000,
+    ]);
+
+    $this->actingAs($user)
+        ->get(billingTeamUrl($user, '/history'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('finance/billings/history')
+            ->where('billings.data.0.paymentMethod', 'Cash'));
+});
+
 test('the billings history filters by search query', function () {
     $user = User::factory()->create();
     $patient = teamPatientSlug($user);

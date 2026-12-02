@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Appointment;
 use App\Models\Complaint;
 use App\Models\Diagnose;
 use App\Models\Examination;
 use App\Models\Laboratory;
 use App\Models\Line;
+use App\Models\Nursing;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,6 +38,13 @@ class ClinicalReportController extends Controller
         'diagnoses' => 'Diagnoses report',
         'examinations' => 'Examinations report',
         'laboratory-tests' => 'Laboratory tests report',
+        'appointments' => 'Appointments report',
+    ];
+
+    /** @var array<string, string> */
+    private const STAFF_ROLES = [
+        'doctor' => 'Consultant',
+        'nurse' => 'Nurse',
     ];
 
     public function index(Request $request, string $current_team, ?string $report = null): Response
@@ -41,7 +53,11 @@ class ClinicalReportController extends Controller
             return $this->dashboard($request);
         }
 
-        abort_unless(array_key_exists($report, self::REPORTS), 404);
+        abort_unless(array_key_exists($report, self::REPORTS) || $report === 'appointments', 404);
+
+        if ($report === 'appointments') {
+            return $this->appointments($request);
+        }
 
         $filters = $this->filters($request);
         $model = self::REPORTS[$report]['model'];
@@ -80,14 +96,52 @@ class ClinicalReportController extends Controller
     }
 
     /**
+     * Render the appointment report with doctor and nursing appointments.
+     */
+    private function appointments(Request $request): Response
+    {
+        $filters = $this->appointmentFilters($request);
+        $visitCounts = $this->appointmentVisitCounts($filters['staffType']);
+        $query = $this->appointmentQuery($filters, $visitCounts);
+        $totalRecords = (clone $query)->count();
+
+        $records = $query
+            ->with($filters['staffType'] === 'nurse' ? ['patient', 'nurse'] : ['patient', 'doctor'])
+            ->orderByDesc('starts_at')
+            ->orderByDesc('id')
+            ->paginate($filters['perPage'])
+            ->withQueryString()
+            ->through(fn (Appointment|Nursing $record) => $this->appointmentRow($record, $filters, $visitCounts));
+
+        return Inertia::render('reports/clinical/index', [
+            'report' => [
+                'key' => 'appointments',
+                'title' => self::REPORT_TITLES['appointments'],
+                'label' => 'Appointment',
+            ],
+            'records' => $records,
+            'summary' => ['records' => $totalRecords],
+            'filters' => $filters,
+            'reports' => self::REPORT_TITLES,
+            'appointmentOptions' => $this->appointmentOptions($request),
+        ]);
+    }
+
+    /**
      * Render the clinical dashboard with overview metrics.
      */
     private function dashboard(Request $request): Response
     {
         $filters = $this->filters($request);
 
-        $totalRecords = 0;
-        $perReportStats = collect(self::REPORTS)->mapWithKeys(function (array $config, string $key) use (&$totalRecords, $filters) {
+        $totalRecords = Appointment::query()
+            ->when($filters['from'], fn (EloquentBuilder $builder, string $from) => $builder->whereDate('starts_at', '>=', $from))
+            ->when($filters['to'], fn (EloquentBuilder $builder, string $to) => $builder->whereDate('starts_at', '<=', $to))
+            ->count();
+
+        $perReportStats = collect([
+            'appointments' => ['records' => $totalRecords],
+        ])->merge(collect(self::REPORTS)->mapWithKeys(function (array $config, string $key) use (&$totalRecords, $filters) {
             /** @var class-string<Complaint|Diagnose|Examination> $model */
             $model = $config['model'];
             $count = $model::query()
@@ -102,7 +156,7 @@ class ClinicalReportController extends Controller
                     'records' => $count,
                 ],
             ];
-        });
+        }));
 
         // Add laboratory tests count to dashboard stats
         $laboratoryTestsCount = Line::query()
@@ -162,7 +216,11 @@ class ClinicalReportController extends Controller
 
     public function export(Request $request, string $current_team, string $report): StreamedResponse
     {
-        abort_unless(array_key_exists($report, self::REPORTS), 404);
+        abort_unless(array_key_exists($report, self::REPORTS) || $report === 'appointments', 404);
+
+        if ($report === 'appointments') {
+            return $this->exportAppointments($request);
+        }
 
         $filters = $this->filters($request);
         $model = self::REPORTS[$report]['model'];
@@ -191,6 +249,32 @@ class ClinicalReportController extends Controller
         }, strtolower(str_replace(' ', '-', $label)).'-report.csv', ['Content-Type' => 'text/csv']);
     }
 
+    /**
+     * @return array{q: string, from: string, to: string, perPage: int, doctorId: int|null, staffType: string, patientType: string}
+     */
+    private function appointmentFilters(Request $request): array
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'perPage' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
+            'doctor_id' => ['nullable', 'integer'],
+            'staff_type' => ['nullable', 'string', Rule::in(['doctor', 'nurse'])],
+            'patient_type' => ['nullable', 'string', Rule::in(['all', 'new', 'revisit'])],
+        ]);
+
+        return [
+            'q' => trim((string) ($validated['q'] ?? '')),
+            'from' => $validated['from'] ?? today()->toDateString(),
+            'to' => $validated['to'] ?? today()->toDateString(),
+            'perPage' => (int) ($validated['perPage'] ?? 25),
+            'doctorId' => isset($validated['doctor_id']) ? (int) $validated['doctor_id'] : null,
+            'staffType' => $validated['staff_type'] ?? 'doctor',
+            'patientType' => $validated['patient_type'] ?? 'all',
+        ];
+    }
+
     /** @return array{q: string, from: string, to: string, perPage: int} */
     private function filters(Request $request): array
     {
@@ -207,6 +291,150 @@ class ClinicalReportController extends Controller
             'to' => $validated['to'] ?? today()->toDateString(),
             'perPage' => (int) ($validated['perPage'] ?? 25),
         ];
+    }
+
+    /**
+     * @param  array{q: string, from: string, to: string, perPage: int, doctorId: int|null, staffType: string, patientType: string}  $filters
+     * @param  Collection<string, int>  $visitCounts
+     * @return EloquentBuilder<Appointment|Nursing>
+     */
+    private function appointmentQuery(array $filters, Collection $visitCounts): EloquentBuilder
+    {
+        $model = $filters['staffType'] === 'nurse' ? Nursing::class : Appointment::class;
+        $staffColumn = $filters['staffType'] === 'nurse' ? 'nurse_id' : 'doctor_id';
+        $dateColumn = 'starts_at';
+
+        $query = $model::query()
+            ->when($filters['q'] !== '', fn (EloquentBuilder $builder) => $builder->whereHas('patient', fn (EloquentBuilder $patient) => $patient
+                ->where('fullName', 'like', '%'.$filters['q'].'%')
+                ->orWhere('slug', 'like', '%'.$filters['q'].'%')))
+            ->whereBetween($dateColumn, [$filters['from'].' 00:00:00', $filters['to'].' 23:59:59'])
+            ->when($filters['doctorId'] !== null, fn (EloquentBuilder $builder) => $builder->where($staffColumn, $filters['doctorId']));
+
+        if ($filters['patientType'] === 'new') {
+            $query->whereIn('patient_id', $visitCounts->filter(fn (int $count) => $count <= 1)->keys()->all() ?: ['']);
+        }
+
+        if ($filters['patientType'] === 'revisit') {
+            $query->whereIn('patient_id', $visitCounts->filter(fn (int $count) => $count > 1)->keys()->all() ?: ['']);
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return Collection<string, int>
+     */
+    private function appointmentVisitCounts(string $staffType): Collection
+    {
+        $model = $staffType === 'nurse' ? Nursing::class : Appointment::class;
+
+        return $model::query()
+            ->select('patient_id', DB::raw('count(*) as cnt'))
+            ->groupBy('patient_id')
+            ->pluck('cnt', 'patient_id')
+            ->map(fn (mixed $count): int => (int) $count);
+    }
+
+    /**
+     * @return array{doctors: list<array{id: int, name: string}>, nurses: list<array{id: int, name: string}>}
+     */
+    private function appointmentOptions(Request $request): array
+    {
+        $teamId = $request->user()?->currentTeam?->getKey();
+
+        $staff = User::query()
+            ->select('users.id', 'users.name')
+            ->when($teamId !== null, fn (EloquentBuilder $builder) => $builder->whereHas(
+                'teams',
+                fn (EloquentBuilder $teamQuery) => $teamQuery->whereKey($teamId),
+            ))
+            ->join('model_has_roles', fn ($join) => $join
+                ->on('model_has_roles.model_id', '=', 'users.id')
+                ->where('model_has_roles.model_type', User::class))
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->whereIn('roles.name', array_values(self::STAFF_ROLES))
+            ->distinct()
+            ->orderBy('users.name')
+            ->get();
+
+        $rolesByUser = DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('model_has_roles.model_type', User::class)
+            ->whereIn('model_has_roles.model_id', $staff->pluck('id')->all())
+            ->whereIn('roles.name', array_values(self::STAFF_ROLES))
+            ->get(['model_has_roles.model_id', 'roles.name'])
+            ->groupBy('model_id');
+
+        $doctors = [];
+        $nurses = [];
+
+        foreach ($staff as $user) {
+            $roleNames = $rolesByUser->get($user->id, collect())->pluck('name')->all();
+            $option = ['id' => (int) $user->id, 'name' => (string) $user->name];
+            if (in_array('Consultant', $roleNames, true)) {
+                $doctors[] = $option;
+            }
+            if (in_array('Nurse', $roleNames, true)) {
+                $nurses[] = $option;
+            }
+        }
+
+        return ['doctors' => $doctors, 'nurses' => $nurses];
+    }
+
+    /**
+     * @param  array{q: string, from: string, to: string, perPage: int, doctorId: int|null, staffType: string, patientType: string}  $filters
+     * @param  Collection<string, int>  $visitCounts
+     * @return array<string, mixed>
+     */
+    private function appointmentRow(Appointment|Nursing $record, array $filters, Collection $visitCounts): array
+    {
+        $staff = $filters['staffType'] === 'nurse' ? $record->nurse : $record->doctor;
+        $count = (int) ($visitCounts->get($record->patient_id) ?? 0);
+
+        return [
+            'id' => $record->getKey(),
+            'patientId' => $record->patient_id,
+            'patientName' => $record->patient?->fullName,
+            'staffName' => $staff?->name,
+            'staffType' => $filters['staffType'],
+            'visitType' => $count <= 1 ? 'new' : 'revisit',
+            'purpose' => $record->purpose,
+            'status' => $record->status,
+            'startsAt' => $record->starts_at?->toIso8601String(),
+        ];
+    }
+
+    private function exportAppointments(Request $request): StreamedResponse
+    {
+        $filters = $this->appointmentFilters($request);
+        $visitCounts = $this->appointmentVisitCounts($filters['staffType']);
+        $records = $this->appointmentQuery($filters, $visitCounts)
+            ->with($filters['staffType'] === 'nurse' ? ['patient', 'nurse'] : ['patient', 'doctor'])
+            ->orderByDesc('starts_at')
+            ->orderByDesc('id')
+            ->cursor();
+
+        $filename = $filters['staffType'] === 'nurse' ? 'nursing-appointments-report.csv' : 'appointments-report.csv';
+
+        return response()->streamDownload(function () use ($records, $filters, $visitCounts): void {
+            $output = fopen('php://output', 'w');
+            fputcsv($output, ['Patient', 'Staff', 'Staff type', 'Visit type', 'Purpose', 'Status', 'Date'], ',', '"', '\\');
+            foreach ($records as $record) {
+                $row = $this->appointmentRow($record, $filters, $visitCounts);
+                fputcsv($output, [
+                    $row['patientName'] ?? $row['patientId'],
+                    $row['staffName'],
+                    $row['staffType'],
+                    $row['visitType'],
+                    $row['purpose'],
+                    $row['status'],
+                    $row['startsAt'],
+                ], ',', '"', '\\');
+            }
+            fclose($output);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 
     private function notes(mixed $notes): string

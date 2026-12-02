@@ -244,7 +244,7 @@ class BillingController extends Controller
         $query = $this->filteredQuery($filters);
 
         $billings = (clone $query)
-            ->with(['patient', 'user'])
+            ->with(['patient', 'user', 'payments.method'])
             ->orderBy($filters['sort'], $filters['direction'])
             ->paginate($filters['perPage'])
             ->withQueryString()
@@ -695,12 +695,19 @@ class BillingController extends Controller
      */
     private function listItem(Billing $billing): array
     {
+        $paymentMethod = $billing->payments
+            ->pluck('method.name')
+            ->filter()
+            ->unique()
+            ->implode(', ');
+
         return [
             'id' => $billing->getKey(),
             'patientId' => $billing->patient_id,
             'patientName' => $billing->patient?->fullName,
             'cashierName' => $billing->user?->name,
             'billableType' => $billing->billable_type ? class_basename($billing->billable_type) : null,
+            'paymentMethod' => $paymentMethod !== '' ? $paymentMethod : null,
             'total' => (float) $billing->total,
             'status' => $billing->status,
             'createdAt' => $billing->created_at?->toIso8601String(),

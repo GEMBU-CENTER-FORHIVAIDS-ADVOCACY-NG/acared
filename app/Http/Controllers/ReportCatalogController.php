@@ -77,6 +77,11 @@ class ReportCatalogController extends Controller
      */
     private const CLINICAL_REPORTS = [
         [
+            'key' => 'clinical:appointments',
+            'title' => 'Appointments report',
+            'description' => 'Doctor and nursing appointments with visit and staff filters.',
+        ],
+        [
             'key' => 'clinical:complaints',
             'title' => 'Complaints report',
             'description' => 'Patient complaints recorded during consultations.',

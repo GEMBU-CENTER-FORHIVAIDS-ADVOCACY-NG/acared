@@ -4,6 +4,7 @@ export type BillingListItem = {
     patientName: string | null;
     cashierName: string | null;
     billableType: string | null;
+    paymentMethod: string | null;
     total: number;
     status: string;
     createdAt: string | null;
