@@ -33,9 +33,12 @@ class EnsurePermission
             return $next($request);
         }
 
-        // Check if the user has the required permission
-        if ($user->can($permission)) {
-            return $next($request);
+        // Check if the user has any of the required permissions. Multiple
+        // permissions may be supplied pipe-separated, e.g. 'view finance|view consultations'.
+        foreach (array_filter(array_map('trim', explode('|', $permission))) as $candidate) {
+            if ($user->can($candidate)) {
+                return $next($request);
+            }
         }
 
         return redirect()->route('forbidden')->with('error', 'You do not have permission to access this resource.');

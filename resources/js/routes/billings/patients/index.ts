@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\BillingController::search
-* @see app/Http/Controllers/BillingController.php:154
+* @see app/Http/Controllers/BillingController.php:141
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/patients/search'
 */
@@ -17,7 +17,7 @@ search.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::search
-* @see app/Http/Controllers/BillingController.php:154
+* @see app/Http/Controllers/BillingController.php:141
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/patients/search'
 */
@@ -49,7 +49,7 @@ search.url = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\BillingController::search
-* @see app/Http/Controllers/BillingController.php:154
+* @see app/Http/Controllers/BillingController.php:141
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/patients/search'
 */
@@ -60,7 +60,7 @@ search.get = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\BillingController::search
-* @see app/Http/Controllers/BillingController.php:154
+* @see app/Http/Controllers/BillingController.php:141
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/patients/search'
 */
@@ -71,7 +71,7 @@ search.head = (args?: { current_team?: string | number } | [current_team: string
 
 /**
 * @see \App\Http\Controllers\BillingController::search
-* @see app/Http/Controllers/BillingController.php:154
+* @see app/Http/Controllers/BillingController.php:141
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/patients/search'
 */
@@ -82,7 +82,7 @@ const searchForm = (args?: { current_team?: string | number } | [current_team: s
 
 /**
 * @see \App\Http\Controllers\BillingController::search
-* @see app/Http/Controllers/BillingController.php:154
+* @see app/Http/Controllers/BillingController.php:141
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/patients/search'
 */
@@ -93,7 +93,7 @@ searchForm.get = (args?: { current_team?: string | number } | [current_team: str
 
 /**
 * @see \App\Http\Controllers\BillingController::search
-* @see app/Http/Controllers/BillingController.php:154
+* @see app/Http/Controllers/BillingController.php:141
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/patients/search'
 */

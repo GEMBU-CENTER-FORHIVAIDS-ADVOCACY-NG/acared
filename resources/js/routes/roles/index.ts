@@ -142,7 +142,7 @@ store.form = storeForm
 * @see app/Http/Controllers/Settings/RoleController.php:73
 * @route '/settings/roles/{role}'
 */
-export const update = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+export const update = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -157,7 +157,7 @@ update.definition = {
 * @see app/Http/Controllers/Settings/RoleController.php:73
 * @route '/settings/roles/{role}'
 */
-update.url = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions) => {
+update.url = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { role: args }
     }
@@ -190,7 +190,7 @@ update.url = (args: { role: string | { id: string } } | [role: string | { id: st
 * @see app/Http/Controllers/Settings/RoleController.php:73
 * @route '/settings/roles/{role}'
 */
-update.patch = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+update.patch = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -200,7 +200,7 @@ update.patch = (args: { role: string | { id: string } } | [role: string | { id: 
 * @see app/Http/Controllers/Settings/RoleController.php:73
 * @route '/settings/roles/{role}'
 */
-const updateForm = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const updateForm = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PATCH',
@@ -215,7 +215,7 @@ const updateForm = (args: { role: string | { id: string } } | [role: string | { 
 * @see app/Http/Controllers/Settings/RoleController.php:73
 * @route '/settings/roles/{role}'
 */
-updateForm.patch = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+updateForm.patch = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PATCH',
@@ -232,7 +232,7 @@ update.form = updateForm
 * @see app/Http/Controllers/Settings/RoleController.php:86
 * @route '/settings/roles/{role}'
 */
-export const destroy = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+export const destroy = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -247,7 +247,7 @@ destroy.definition = {
 * @see app/Http/Controllers/Settings/RoleController.php:86
 * @route '/settings/roles/{role}'
 */
-destroy.url = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions) => {
+destroy.url = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { role: args }
     }
@@ -280,7 +280,7 @@ destroy.url = (args: { role: string | { id: string } } | [role: string | { id: s
 * @see app/Http/Controllers/Settings/RoleController.php:86
 * @route '/settings/roles/{role}'
 */
-destroy.delete = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+destroy.delete = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -290,7 +290,7 @@ destroy.delete = (args: { role: string | { id: string } } | [role: string | { id
 * @see app/Http/Controllers/Settings/RoleController.php:86
 * @route '/settings/roles/{role}'
 */
-const destroyForm = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const destroyForm = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
@@ -305,7 +305,7 @@ const destroyForm = (args: { role: string | { id: string } } | [role: string | {
 * @see app/Http/Controllers/Settings/RoleController.php:86
 * @route '/settings/roles/{role}'
 */
-destroyForm.delete = (args: { role: string | { id: string } } | [role: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+destroyForm.delete = (args: { role: number | { id: number } } | [role: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',

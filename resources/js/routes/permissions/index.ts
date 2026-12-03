@@ -142,7 +142,7 @@ store.form = storeForm
 * @see app/Http/Controllers/Settings/PermissionController.php:48
 * @route '/settings/permissions/{permission}'
 */
-export const update = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+export const update = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -157,7 +157,7 @@ update.definition = {
 * @see app/Http/Controllers/Settings/PermissionController.php:48
 * @route '/settings/permissions/{permission}'
 */
-update.url = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions) => {
+update.url = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { permission: args }
     }
@@ -190,7 +190,7 @@ update.url = (args: { permission: string | { id: string } } | [permission: strin
 * @see app/Http/Controllers/Settings/PermissionController.php:48
 * @route '/settings/permissions/{permission}'
 */
-update.patch = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+update.patch = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -200,7 +200,7 @@ update.patch = (args: { permission: string | { id: string } } | [permission: str
 * @see app/Http/Controllers/Settings/PermissionController.php:48
 * @route '/settings/permissions/{permission}'
 */
-const updateForm = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const updateForm = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PATCH',
@@ -215,7 +215,7 @@ const updateForm = (args: { permission: string | { id: string } } | [permission:
 * @see app/Http/Controllers/Settings/PermissionController.php:48
 * @route '/settings/permissions/{permission}'
 */
-updateForm.patch = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+updateForm.patch = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'PATCH',
@@ -232,7 +232,7 @@ update.form = updateForm
 * @see app/Http/Controllers/Settings/PermissionController.php:57
 * @route '/settings/permissions/{permission}'
 */
-export const destroy = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+export const destroy = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -247,7 +247,7 @@ destroy.definition = {
 * @see app/Http/Controllers/Settings/PermissionController.php:57
 * @route '/settings/permissions/{permission}'
 */
-destroy.url = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions) => {
+destroy.url = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { permission: args }
     }
@@ -280,7 +280,7 @@ destroy.url = (args: { permission: string | { id: string } } | [permission: stri
 * @see app/Http/Controllers/Settings/PermissionController.php:57
 * @route '/settings/permissions/{permission}'
 */
-destroy.delete = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+destroy.delete = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -290,7 +290,7 @@ destroy.delete = (args: { permission: string | { id: string } } | [permission: s
 * @see app/Http/Controllers/Settings/PermissionController.php:57
 * @route '/settings/permissions/{permission}'
 */
-const destroyForm = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+const destroyForm = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
@@ -305,7 +305,7 @@ const destroyForm = (args: { permission: string | { id: string } } | [permission
 * @see app/Http/Controllers/Settings/PermissionController.php:57
 * @route '/settings/permissions/{permission}'
 */
-destroyForm.delete = (args: { permission: string | { id: string } } | [permission: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+destroyForm.delete = (args: { permission: number | { id: number } } | [permission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: destroy.url(args, {
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',

@@ -4,6 +4,7 @@ use App\Models\Admission;
 use App\Models\Category;
 use App\Models\Complaint;
 use App\Models\Patient;
+use App\Models\PriceList;
 use App\Models\User;
 use App\Models\Ward;
 
@@ -193,3 +194,76 @@ test('clinical records can be managed during a ward round', function () {
 
     expect(Complaint::query()->whereKey($complaint->getKey())->exists())->toBeFalse();
 });
+
+test('ward round billing services include nursing and maternity subcategory items', function (string $path, string $component) {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+
+    $nursingCategory = PriceList::factory()->create([
+        'team_id' => $team->getKey(),
+        'name' => 'Nursing Services',
+        'is_category' => true,
+        'category_id' => null,
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+    $nurseWorks = PriceList::factory()->create([
+        'team_id' => $team->getKey(),
+        'name' => 'Nurse Works',
+        'is_category' => false,
+        'category_id' => $nursingCategory->getKey(),
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+    $nursingItem = PriceList::factory()->create([
+        'team_id' => $team->getKey(),
+        'name' => 'RBS (Ward Patients)',
+        'is_category' => false,
+        'category_id' => $nursingCategory->getKey(),
+        'subcategory_id' => $nurseWorks->getKey(),
+        'price' => 1000,
+    ]);
+
+    $maternityCategory = PriceList::factory()->create([
+        'team_id' => $team->getKey(),
+        'name' => 'Maternity Services',
+        'is_category' => true,
+        'category_id' => null,
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+    $maternalCases = PriceList::factory()->create([
+        'team_id' => $team->getKey(),
+        'name' => 'Maternal Cases',
+        'is_category' => false,
+        'category_id' => $maternityCategory->getKey(),
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+    $maternityItem = PriceList::factory()->create([
+        'team_id' => $team->getKey(),
+        'name' => 'Normal Delivery With No Complications',
+        'is_category' => false,
+        'category_id' => $maternityCategory->getKey(),
+        'subcategory_id' => $maternalCases->getKey(),
+        'price' => 10000,
+    ]);
+
+    $this->actingAs($user)
+        ->get('/'.$team->slug.$path)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component($component)
+            ->where('billingOptions.services', function ($services) use ($nursingItem, $maternityItem, $nurseWorks, $maternalCases): bool {
+                $ids = collect($services)->pluck('id');
+
+                return $ids->contains($nursingItem->getKey())
+                    && $ids->contains($maternityItem->getKey())
+                    && ! $ids->contains($nurseWorks->getKey())
+                    && ! $ids->contains($maternalCases->getKey());
+            })
+        );
+})->with([
+    'nursing ward rounds' => ['/nursing/ward-rounds', 'nursing/ward-rounds/index'],
+    'consultant ward rounds' => ['/consultant/ward-rounds', 'consultant/ward-rounds/index'],
+]);

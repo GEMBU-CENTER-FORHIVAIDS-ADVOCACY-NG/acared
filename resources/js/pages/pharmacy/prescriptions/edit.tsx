@@ -1,29 +1,25 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
-import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
-import { Breadcrumbs } from '@/components/breadcrumbs';
-import Heading from '@/components/heading';
+import { Lock, Plus, Trash2 } from 'lucide-react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import PrescriptionController from '@/actions/App/Http/Controllers/Pharmacy/PrescriptionController';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
     CardDescription,
+    CardFooter,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import Heading from '@/components/heading';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectNative } from '@/components/ui/select-native';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 import type { Team } from '@/types';
 import {
     index as prescriptionsIndex,
@@ -57,6 +53,7 @@ type Prescription = {
     patientGender: string | null;
     patientAge: string | null;
     patientBirthDate: string | null;
+    canEdit: boolean;
     lines: {
         id: number;
         priceListId: number;
@@ -78,7 +75,28 @@ const FREQUENCIES = [
     { value: '5', label: '5x D' },
 ];
 
-const LINE_COLUMN_COUNT = 9;
+function frequencyLabel(value: string): string {
+    return (
+        FREQUENCIES.find((frequency) => frequency.value === value)?.label ??
+        value
+    );
+}
+
+function FieldLabel({ children }: { children: ReactNode }) {
+    return (
+        <span className="text-xs font-medium text-muted-foreground">
+            {children}
+        </span>
+    );
+}
+
+function ReadOnlyValue({ children }: { children: ReactNode }) {
+    return (
+        <div className="flex min-h-9 items-center text-sm font-medium">
+            {children}
+        </div>
+    );
+}
 
 export default function PrescriptionEdit({
     currencySymbol,
@@ -96,6 +114,7 @@ export default function PrescriptionEdit({
 }) {
     const { currentTeam } = usePage<{ currentTeam?: Team | null }>().props;
     const teamSlug = currentTeam?.slug ?? '';
+    const canEdit = prescription.canEdit !== false;
     const [patientId, setPatientId] = useState(prescription.patientSlug);
     const [lines, setLines] = useState<LineForm[]>(
         prescription.lines.map((line) => ({
@@ -124,41 +143,56 @@ export default function PrescriptionEdit({
     const patientSearchContainerRef = useRef<HTMLDivElement>(null);
     const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const searchPatients = useCallback((query: string) => {
-        if (debounceTimerRef.current) {
-            clearTimeout(debounceTimerRef.current);
-        }
+    const searchPatients = useCallback(
+        (query: string) => {
+            if (debounceTimerRef.current) {
+                clearTimeout(debounceTimerRef.current);
+            }
 
-        if (!query.trim()) {
-            setPatientSearchResults([]);
-            return;
-        }
+            if (!query.trim()) {
+                setPatientSearchResults([]);
+                return;
+            }
 
-        setPatientSearchLoading(true);
-        debounceTimerRef.current = setTimeout(() => {
-            const url = PrescriptionController.searchPatients.url(teamSlug, { query: { q: query } });
-            fetch(url, {
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-            })
-                .then((res) => res.json())
-                .then((results) => {
-                    setPatientSearchResults(results);
-                    setPatientSearchLoading(false);
+            setPatientSearchLoading(true);
+            debounceTimerRef.current = setTimeout(() => {
+                const url = PrescriptionController.searchPatients.url(
+                    teamSlug,
+                    { query: { q: query } },
+                );
+                fetch(url, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
                 })
-                .catch(() => {
-                    setPatientSearchLoading(false);
-                });
-        }, 300);
-    }, [teamSlug]);
+                    .then((res) => res.json())
+                    .then((results) => {
+                        setPatientSearchResults(results);
+                        setPatientSearchLoading(false);
+                    })
+                    .catch(() => {
+                        setPatientSearchLoading(false);
+                    });
+            }, 300);
+        },
+        [teamSlug],
+    );
 
     const selectedPatientLabel = (() => {
         if (!patientId) {
             return '';
         }
         const found = patientSearchResults.find((p) => p.slug === patientId);
-        return found?.label ?? patientId;
+        if (found) {
+            return found.label;
+        }
+        if (
+            patientId === prescription.patientSlug &&
+            prescription.patientName
+        ) {
+            return `${prescription.patientName} (${prescription.patientSlug})`;
+        }
+        return patientId;
     })();
 
     const priceById = useMemo(
@@ -187,6 +221,8 @@ export default function PrescriptionEdit({
         return sum + (Number(line.quantity) || 0) * price;
     }, 0);
 
+    const lockedLineCount = lines.filter((line) => line.paid).length;
+
     function updateLine(index: number, patch: Partial<LineForm>) {
         setLines((current) =>
             current.map((line, i) => {
@@ -195,7 +231,11 @@ export default function PrescriptionEdit({
                 }
 
                 const updated = { ...line, ...patch };
-                if ('frequency' in patch || 'duration' in patch || 'dosage' in patch) {
+                if (
+                    'frequency' in patch ||
+                    'duration' in patch ||
+                    'dosage' in patch
+                ) {
                     const freq = Number(updated.frequency) || 0;
                     const dur = Number(updated.duration) || 0;
                     const dose = Number(updated.dosage) || 0;
@@ -220,6 +260,27 @@ export default function PrescriptionEdit({
             price_list_id: priceListId,
             quantity: quantity > 0 ? String(quantity) : line.quantity,
         });
+    }
+
+    function addLine() {
+        setLines((current) => [
+            ...current,
+            {
+                id: null,
+                price_list_id: '',
+                frequency: '1',
+                duration: '1',
+                dosage: '1',
+                comment: '',
+                quantity: '1',
+                paid: false,
+                dispenseStatus: 'pending',
+            },
+        ]);
+    }
+
+    function removeLine(index: number) {
+        setLines((current) => current.filter((_, i) => i !== index));
     }
 
     function submit() {
@@ -264,7 +325,7 @@ export default function PrescriptionEdit({
     return (
         <>
             <Head title="Edit prescription" />
-            <div className="flex w-full flex-col space-y-6 p-4 md:p-6 lg:p-8">
+            <div className="flex w-full flex-col gap-6 p-4 md:p-6 lg:p-8">
                 <div className="space-y-3">
                     <Breadcrumbs
                         breadcrumbs={[
@@ -292,56 +353,53 @@ export default function PrescriptionEdit({
                             },
                         ]}
                     />
-                    <Heading
-                        title="Edit prescription"
-                        description="Adjust dosage schedule, drugs, and quantities."
-                    />
-                    {prescription.patientName ? (
-                        <Card>
-                            <CardContent className="p-2">
-                                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                    <div>
-                                        <dt className="text-xs text-muted-foreground">Patient</dt>
-                                        <dd className="text-sm font-medium">{prescription.patientName}</dd>
-                                    </div>
-                                    <div>
-                                        <dt className="text-xs text-muted-foreground">Gender</dt>
-                                        <dd className="text-sm font-medium">{prescription.patientGender ?? '—'}</dd>
-                                    </div>
-                                    <div>
-                                        <dt className="text-xs text-muted-foreground">Age</dt>
-                                        <dd className="text-sm font-medium">{prescription.patientAge ?? '—'}</dd>
-                                    </div>
-                                </dl>
-                            </CardContent>
-                        </Card>
-                    ) : null}
-                </div>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                        <div>
-                            <CardTitle>Prescription details</CardTitle>
-                            <CardDescription>
-                                Quantity is prefilled from frequency × duration ×
-                                dosage.
-                            </CardDescription>
-                        </div>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <Heading
+                            title="Edit prescription"
+                            description="Adjust the dosage schedule, drugs, and quantities."
+                        />
                         <Badge variant={isAdmitted ? 'default' : 'secondary'}>
                             {isAdmitted ? 'On Admission' : 'OPD'}
                         </Badge>
+                    </div>
+                </div>
+
+                {!canEdit ? (
+                    <Alert>
+                        <Lock />
+                        <AlertTitle>This prescription is read-only</AlertTitle>
+                        <AlertDescription>
+                            Refunded prescriptions can no longer be edited.
+                        </AlertDescription>
+                    </Alert>
+                ) : null}
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Patient</CardTitle>
+                        <CardDescription>
+                            The prescription belongs to this patient. Change it
+                            only if the prescription was filed under the wrong
+                            patient.
+                        </CardDescription>
                     </CardHeader>
-                    <CardContent className="overflow-visible space-y-6">
-                        <div className="max-w-md space-y-2" ref={patientSearchContainerRef}>
-                            <Label htmlFor="patient_id">
-                                Patient
-                            </Label>
+                    <CardContent className="space-y-4">
+                        <div
+                            className="max-w-md space-y-2"
+                            ref={patientSearchContainerRef}
+                        >
+                            <Label htmlFor="patient_id">Patient</Label>
                             <div className="relative">
                                 <Input
                                     id="patient_id"
                                     ref={patientSearchInputRef}
                                     placeholder="Search patient by name, code, or phone…"
-                                    value={patientId ? selectedPatientLabel : patientSearchQuery}
+                                    value={
+                                        patientId
+                                            ? selectedPatientLabel
+                                            : patientSearchQuery
+                                    }
+                                    disabled={!canEdit}
                                     onClick={() => {
                                         setPatientSearchOpen(true);
                                     }}
@@ -353,18 +411,20 @@ export default function PrescriptionEdit({
                                         setPatientSearchOpen(true);
                                     }}
                                 />
-                                {patientSearchOpen && !patientId && (
-                                    <div className="absolute left-0 right-0 z-50 mt-1 max-h-60 overflow-auto rounded-md border bg-popover shadow-lg">
+                                {patientSearchOpen && !patientId && canEdit && (
+                                    <div className="absolute right-0 left-0 z-50 mt-1 max-h-60 overflow-auto rounded-md border bg-popover shadow-lg">
                                         {patientSearchLoading && (
                                             <div className="px-3 py-2 text-xs text-muted-foreground">
                                                 Searching…
                                             </div>
                                         )}
-                                        {!patientSearchLoading && patientSearchResults.length === 0 && patientSearchQuery.trim() && (
-                                            <div className="px-3 py-2 text-xs text-muted-foreground">
-                                                No patients found
-                                            </div>
-                                        )}
+                                        {!patientSearchLoading &&
+                                            patientSearchResults.length === 0 &&
+                                            patientSearchQuery.trim() && (
+                                                <div className="px-3 py-2 text-xs text-muted-foreground">
+                                                    No patients found
+                                                </div>
+                                            )}
                                         {patientSearchResults.map((option) => (
                                             <button
                                                 key={option.slug}
@@ -385,46 +445,190 @@ export default function PrescriptionEdit({
                             </div>
                         </div>
 
-                        <Table overflow="overflow-visible">
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="min-w-[400px]">Drug</TableHead>
-                                    <TableHead>Frequency</TableHead>
-                                    <TableHead className="w-[80px]">Duration</TableHead>
-                                    <TableHead className="w-[80px]">Dosage</TableHead>
-                                    <TableHead className="w-[120px]">Qty</TableHead>
-                                    <TableHead className="text-right">
-                                        Line total
-                                    </TableHead>
-                                    <TableHead>Billing</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead />
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {lines.map((line, index) => {
-                                    const price =
-                                        priceById.get(
-                                            Number(line.price_list_id),
-                                        )?.price ?? 0;
-                                    const lineTotal =
-                                        (Number(line.quantity) || 0) *
-                                        price;
-                                    return (
-                                        <Fragment key={line.id ?? index}>
-                                        <TableRow>
-                                            <TableCell className="min-w-[400px] align-top">
+                        <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
+                            <div>
+                                <dt className="text-xs text-muted-foreground">
+                                    Patient code
+                                </dt>
+                                <dd className="text-sm font-medium">
+                                    {prescription.patientSlug}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-muted-foreground">
+                                    Gender
+                                </dt>
+                                <dd className="text-sm font-medium">
+                                    {prescription.patientGender ?? '—'}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-muted-foreground">
+                                    Age
+                                </dt>
+                                <dd className="text-sm font-medium">
+                                    {prescription.patientAge ?? '—'}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-muted-foreground">
+                                    Patient type
+                                </dt>
+                                <dd className="text-sm font-medium">
+                                    {isAdmitted ? 'On Admission' : 'OPD'}
+                                </dd>
+                            </div>
+                        </dl>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Drugs</CardTitle>
+                        <CardDescription>
+                            Quantity is calculated from frequency × duration ×
+                            dosage.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {lockedLineCount > 0 ? (
+                            <Alert>
+                                <Lock />
+                                <AlertTitle>Some drugs are locked</AlertTitle>
+                                <AlertDescription>
+                                    Paid drugs can no longer be changed. Add a
+                                    new drug to prescribe more medication.
+                                </AlertDescription>
+                            </Alert>
+                        ) : null}
+
+                        {lines.length === 0 ? (
+                            <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                                No drugs on this prescription. Use “Add drug” to
+                                add one.
+                            </div>
+                        ) : null}
+
+                        {lines.map((line, index) => {
+                            const price =
+                                priceById.get(Number(line.price_list_id))
+                                    ?.price ?? 0;
+                            const lineTotal =
+                                (Number(line.quantity) || 0) * price;
+                            const selectedDrug = priceById.get(
+                                Number(line.price_list_id),
+                            );
+                            const drugName = selectedDrug
+                                ? `${selectedDrug.name}${selectedDrug.drugForm ? ` - ${selectedDrug.drugForm}` : ''}`
+                                : 'Select drug';
+                            const locked = line.paid || !canEdit;
+                            const dispensed =
+                                line.dispenseStatus === 'dispensed';
+
+                            if (locked) {
+                                return (
+                                    <div
+                                        key={line.id ?? `new-${index}`}
+                                        className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-3 sm:flex-row sm:items-center sm:justify-between"
+                                    >
+                                        <div className="min-w-0 space-y-1">
+                                            <div className="flex min-w-0 items-center gap-2">
+                                                <p className="truncate text-sm font-medium">
+                                                    {drugName}
+                                                </p>
+                                                <Badge
+                                                    variant="outline"
+                                                    className="shrink-0 gap-1"
+                                                >
+                                                    <Lock className="size-3" />
+                                                    Locked
+                                                </Badge>
+                                            </div>
+                                            <p className="text-xs text-muted-foreground">
+                                                {frequencyLabel(
+                                                    line.frequency,
+                                                )}{' '}
+                                                · {line.duration || '—'} days ·
+                                                Dosage {line.dosage || '—'} ·
+                                                Qty {line.quantity} ·{' '}
+                                                {currencySymbol}{' '}
+                                                {lineTotal.toLocaleString()}
+                                            </p>
+                                            {line.comment ? (
+                                                <p className="text-xs text-muted-foreground">
+                                                    Note: {line.comment}
+                                                </p>
+                                            ) : null}
+                                        </div>
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                            <Badge
+                                                variant={
+                                                    line.paid
+                                                        ? 'default'
+                                                        : 'outline'
+                                                }
+                                            >
+                                                {line.paid ? 'Paid' : 'Unpaid'}
+                                            </Badge>
+                                            <Badge
+                                                variant={
+                                                    dispensed
+                                                        ? 'secondary'
+                                                        : 'outline'
+                                                }
+                                            >
+                                                {dispensed
+                                                    ? 'Dispensed'
+                                                    : 'Pending'}
+                                            </Badge>
+                                            <Button
+                                                type="button"
+                                                size="icon"
+                                                variant="ghost"
+                                                aria-label={`Remove drug ${index + 1}`}
+                                                disabled
+                                            >
+                                                <Trash2 className="size-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                );
+                            }
+
+                            return (
+                                <div
+                                    key={line.id ?? `new-${index}`}
+                                    className={cn(
+                                        'space-y-4 rounded-lg border p-4',
+                                        locked && 'bg-muted/40',
+                                    )}
+                                >
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                        <div className="flex-1 space-y-2">
+                                            <div className="flex items-center gap-2">
+                                                <FieldLabel>Drug</FieldLabel>
+                                                {locked && line.paid ? (
+                                                    <Badge
+                                                        variant="outline"
+                                                        className="gap-1"
+                                                    >
+                                                        <Lock className="size-3" />
+                                                        Locked
+                                                    </Badge>
+                                                ) : null}
+                                            </div>
+                                            {locked ? (
+                                                <p className="text-sm font-medium break-words">
+                                                    {drugName}
+                                                </p>
+                                            ) : (
                                                 <SelectNative
-                                                    className="h-auto py-1.5"
-                                                    disabled={line.paid}
-                                                    value={
-                                                        line.price_list_id
-                                                    }
+                                                    aria-label={`Drug ${index + 1}`}
+                                                    value={line.price_list_id}
                                                     onChange={(event) =>
                                                         setLinePriceList(
                                                             index,
-                                                            event.target
-                                                                .value,
+                                                            event.target.value,
                                                         )
                                                     }
                                                 >
@@ -434,16 +638,12 @@ export default function PrescriptionEdit({
                                                     {formOptions.priceLists.map(
                                                         (option) => (
                                                             <option
-                                                                key={
-                                                                    option.id
-                                                                }
+                                                                key={option.id}
                                                                 value={
                                                                     option.id
                                                                 }
                                                             >
-                                                                {
-                                                                    option.name
-                                                                }
+                                                                {option.name}
                                                                 {option.drugForm
                                                                     ? ` - ${option.drugForm}`
                                                                     : ''}
@@ -451,10 +651,63 @@ export default function PrescriptionEdit({
                                                         ),
                                                     )}
                                                 </SelectNative>
-                                            </TableCell>
-                                            <TableCell>
+                                            )}
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                                            <Badge
+                                                variant={
+                                                    line.paid
+                                                        ? 'default'
+                                                        : 'outline'
+                                                }
+                                            >
+                                                {line.paid ? 'Paid' : 'Unpaid'}
+                                            </Badge>
+                                            <Badge
+                                                variant={
+                                                    dispensed
+                                                        ? 'secondary'
+                                                        : 'outline'
+                                                }
+                                            >
+                                                {dispensed
+                                                    ? 'Dispensed'
+                                                    : 'Pending'}
+                                            </Badge>
+                                            <Button
+                                                type="button"
+                                                size="icon"
+                                                variant="ghost"
+                                                className="text-muted-foreground hover:text-destructive"
+                                                aria-label={`Remove drug ${index + 1}`}
+                                                disabled={
+                                                    !canEdit ||
+                                                    processing ||
+                                                    lines.length === 1 ||
+                                                    line.paid
+                                                }
+                                                onClick={() =>
+                                                    removeLine(index)
+                                                }
+                                            >
+                                                <Trash2 className="size-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+                                        <div className="space-y-2">
+                                            <FieldLabel>Frequency</FieldLabel>
+                                            {locked ? (
+                                                <ReadOnlyValue>
+                                                    {frequencyLabel(
+                                                        line.frequency,
+                                                    )}
+                                                </ReadOnlyValue>
+                                            ) : (
                                                 <SelectNative
-                                                    disabled={line.paid}
+                                                    aria-label={`Frequency ${index + 1}`}
                                                     value={line.frequency}
                                                     onChange={(event) =>
                                                         updateLine(index, {
@@ -481,12 +734,20 @@ export default function PrescriptionEdit({
                                                         ),
                                                     )}
                                                 </SelectNative>
-                                            </TableCell>
-                                            <TableCell className="w-[80px]">
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <FieldLabel>Duration</FieldLabel>
+                                            {locked ? (
+                                                <ReadOnlyValue>
+                                                    {line.duration || '—'}
+                                                </ReadOnlyValue>
+                                            ) : (
                                                 <Input
                                                     type="number"
                                                     min="0"
-                                                    disabled={line.paid}
+                                                    aria-label={`Duration ${index + 1}`}
                                                     value={line.duration}
                                                     onChange={(event) =>
                                                         updateLine(index, {
@@ -496,27 +757,42 @@ export default function PrescriptionEdit({
                                                         })
                                                     }
                                                 />
-                                            </TableCell>
-                                            <TableCell className="w-[80px]">
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <FieldLabel>Dosage</FieldLabel>
+                                            {locked ? (
+                                                <ReadOnlyValue>
+                                                    {line.dosage || '—'}
+                                                </ReadOnlyValue>
+                                            ) : (
                                                 <Input
                                                     type="number"
                                                     min="0"
-                                                    disabled={line.paid}
+                                                    aria-label={`Dosage ${index + 1}`}
                                                     value={line.dosage}
                                                     onChange={(event) =>
                                                         updateLine(index, {
-                                                            dosage: event
-                                                                .target
-                                                                    .value,
+                                                            dosage: event.target
+                                                                .value,
                                                         })
                                                     }
                                                 />
-                                            </TableCell>
-                                            <TableCell className="w-[120px]">
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <FieldLabel>Quantity</FieldLabel>
+                                            {locked ? (
+                                                <ReadOnlyValue>
+                                                    {line.quantity}
+                                                </ReadOnlyValue>
+                                            ) : (
                                                 <Input
                                                     type="number"
                                                     min="0"
-                                                    disabled={line.paid}
+                                                    aria-label={`Quantity ${index + 1}`}
                                                     value={line.quantity}
                                                     onChange={(event) =>
                                                         updateLine(index, {
@@ -526,127 +802,113 @@ export default function PrescriptionEdit({
                                                         })
                                                     }
                                                 />
-                                            </TableCell>
-                                            <TableCell className="text-right">
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <FieldLabel>Line total</FieldLabel>
+                                            <ReadOnlyValue>
                                                 {currencySymbol}{' '}
                                                 {lineTotal.toLocaleString()}
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge variant={line.paid ? 'default' : 'secondary'}>
-                                                    {line.paid ? 'Paid' : 'Unpaid'}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge variant={line.dispenseStatus === 'dispensed' ? 'default' : 'destructive'}>
-                                                    {line.dispenseStatus === 'dispensed' ? 'Dispensed' : 'Pending'}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell>
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    disabled={
-                                                        lines.length === 1 || line.paid
-                                                    }
-                                                    onClick={() =>
-                                                        setLines(
-                                                            (current) =>
-                                                                current.filter(
-                                                                    (
-                                                                        _,
-                                                                        i,
-                                                                    ) =>
-                                                                        i !==
-                                                                        index,
-                                                                ),
-                                                        )
-                                                    }
-                                                >
-                                                    <Trash2 className="size-4" />
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                        <TableRow>
-                                            <TableCell colSpan={LINE_COLUMN_COUNT}>
-                                                <Input
-                                                    aria-label={`Doctor's note ${index + 1}`}
-                                                    disabled={line.paid}
-                                                    value={line.comment}
-                                                    onChange={(event) =>
-                                                        updateLine(index, {
-                                                            comment: event.target.value,
-                                                        })
-                                                    }
-                                                    placeholder="Doctor's note…"
-                                                />
-                                            </TableCell>
-                                        </TableRow>
-                                        </Fragment>
-                                    );
-                                })}
-                            </TableBody>
-                        </Table>
+                                            </ReadOnlyValue>
+                                        </div>
+                                    </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    setLines((current) => [
-                                        ...current,
-                                        {
-                                            id: null,
-                                            price_list_id: '',
-                                            frequency: '1',
-                                            duration: '1',
-                                            dosage: '1',
-                                            comment: '',
-                                            quantity: '1',
-                                            paid: false,
-                                            dispenseStatus: 'pending',
-                                        },
-                                    ])
-                                }
-                            >
-                                <Plus className="mr-2 size-4" />
-                                Add drug
-                            </Button>
-                            <div className="text-right">
-                                <p className="text-sm text-muted-foreground">
-                                    Total paid: {currencySymbol}{' '}
-                                    {totalPaid.toLocaleString()}
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                    Total billing for new lines:{' '}
-                                    {currencySymbol}{' '}
-                                    {totalNew.toLocaleString()}
-                                </p>
-                                <p className="text-lg font-semibold">
-                                    Total: {currencySymbol}{' '}
-                                    {total.toLocaleString()}
-                                </p>
-                            </div>
-                        </div>
-
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor={`comment-${line.id ?? index}`}
+                                        >
+                                            Doctor&apos;s note
+                                        </Label>
+                                        {locked ? (
+                                            <p className="text-sm text-muted-foreground">
+                                                {line.comment || '—'}
+                                            </p>
+                                        ) : (
+                                            <Input
+                                                id={`comment-${line.id ?? index}`}
+                                                value={line.comment}
+                                                onChange={(event) =>
+                                                    updateLine(index, {
+                                                        comment:
+                                                            event.target.value,
+                                                    })
+                                                }
+                                                placeholder="Optional instructions for the pharmacist…"
+                                            />
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </CardContent>
+                    <CardFooter className="flex flex-col gap-4 border-t pt-4">
                         {error ? (
-                            <p className="text-sm text-red-600">{error}</p>
+                            <p className="w-full text-sm text-destructive">
+                                {error}
+                            </p>
                         ) : null}
 
-                        <div className="flex gap-2">
-                            <Button variant="secondary" asChild>
-                                <Link
-                                    href={showRoute.url({
-                                        current_team: teamSlug,
-                                        prescription: prescription.id,
-                                    })}
+                        <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                            <div className="w-full max-w-xs space-y-2 rounded-lg border bg-muted/30 p-4 text-sm sm:order-2">
+                                <div className="flex items-center justify-between gap-4">
+                                    <span className="text-muted-foreground">
+                                        Total paid
+                                    </span>
+                                    <span className="font-medium">
+                                        {currencySymbol}{' '}
+                                        {totalPaid.toLocaleString()}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-4">
+                                    <span className="text-muted-foreground">
+                                        New lines
+                                    </span>
+                                    <span className="font-medium">
+                                        {currencySymbol}{' '}
+                                        {totalNew.toLocaleString()}
+                                    </span>
+                                </div>
+                                <Separator />
+                                <div className="flex items-center justify-between gap-4 text-base font-semibold">
+                                    <span>Total</span>
+                                    <span>
+                                        {currencySymbol}{' '}
+                                        {total.toLocaleString()}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col-reverse gap-2 sm:order-1 sm:flex-row sm:flex-wrap sm:items-center">
+                                <Button
+                                    variant="outline"
+                                    disabled={!canEdit || processing}
+                                    onClick={addLine}
                                 >
-                                    Cancel
-                                </Link>
-                            </Button>
-                            <Button disabled={processing} onClick={submit}>
-                                {processing ? 'Saving…' : 'Save prescription'}
-                            </Button>
+                                    <Plus className="mr-2 size-4" />
+                                    Add drug
+                                </Button>
+                                <Button variant="outline" asChild>
+                                    <Link
+                                        href={showRoute.url({
+                                            current_team: teamSlug,
+                                            prescription: prescription.id,
+                                        })}
+                                    >
+                                        Cancel
+                                    </Link>
+                                </Button>
+                                <Button
+                                    disabled={!canEdit || processing}
+                                    onClick={submit}
+                                >
+                                    {processing
+                                        ? 'Saving…'
+                                        : 'Save prescription'}
+                                </Button>
+                            </div>
                         </div>
-                    </CardContent>
+                    </CardFooter>
                 </Card>
             </div>
         </>

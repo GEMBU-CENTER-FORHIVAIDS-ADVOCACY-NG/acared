@@ -706,7 +706,7 @@ transfer.form = transferForm
 
 /**
 * @see \App\Http\Controllers\WardRoundBillingController::billing
-* @see app/Http/Controllers/WardRoundBillingController.php:21
+* @see app/Http/Controllers/WardRoundBillingController.php:20
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/nursing/ward-rounds/billing'
 */
@@ -722,7 +722,7 @@ billing.definition = {
 
 /**
 * @see \App\Http\Controllers\WardRoundBillingController::billing
-* @see app/Http/Controllers/WardRoundBillingController.php:21
+* @see app/Http/Controllers/WardRoundBillingController.php:20
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/nursing/ward-rounds/billing'
 */
@@ -754,7 +754,7 @@ billing.url = (args?: { current_team?: string | number } | [current_team: string
 
 /**
 * @see \App\Http\Controllers\WardRoundBillingController::billing
-* @see app/Http/Controllers/WardRoundBillingController.php:21
+* @see app/Http/Controllers/WardRoundBillingController.php:20
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/nursing/ward-rounds/billing'
 */
@@ -765,7 +765,7 @@ billing.post = (args?: { current_team?: string | number } | [current_team: strin
 
 /**
 * @see \App\Http\Controllers\WardRoundBillingController::billing
-* @see app/Http/Controllers/WardRoundBillingController.php:21
+* @see app/Http/Controllers/WardRoundBillingController.php:20
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/nursing/ward-rounds/billing'
 */
@@ -776,7 +776,7 @@ const billingForm = (args?: { current_team?: string | number } | [current_team: 
 
 /**
 * @see \App\Http\Controllers\WardRoundBillingController::billing
-* @see app/Http/Controllers/WardRoundBillingController.php:21
+* @see app/Http/Controllers/WardRoundBillingController.php:20
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/nursing/ward-rounds/billing'
 */

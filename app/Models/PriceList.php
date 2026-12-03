@@ -133,6 +133,39 @@ class PriceList extends Model
     }
 
     /**
+     * Limit the query to price list items that can be billed as services,
+     * including items nested under the Nursing and Maternity categories.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeBillableServices(Builder $query): void
+    {
+        $query->where(function (Builder $query): void {
+            $query->whereHas('subCategory', fn (Builder $subcategoryQuery) => $subcategoryQuery->whereIn('name', [
+                'Treatment',
+                'Nursing',
+                'Nursing Services',
+                'Maternity',
+                'Maternity Services',
+                'Mortuary Services',
+                'Surgery',
+                'Ophthalmic Services',
+                'Dental Services',
+                'Imaging',
+                'Imaging/Radiography',
+            ]))
+                ->orWhereHas('category', fn (Builder $categoryQuery) => $categoryQuery->whereRaw('LOWER(name) = ?', ['surgery']))
+                ->orWhere(function (Builder $query): void {
+                    $query->whereHas('category', fn (Builder $categoryQuery) => $categoryQuery->whereRaw(
+                        'LOWER(name) IN (?, ?, ?, ?)',
+                        ['nursing', 'nursing services', 'maternity', 'maternity services'],
+                    ))
+                        ->where(fn (Builder $query) => $query->whereNotNull('subcategory_id')->orWhereNotNull('price'));
+                });
+        });
+    }
+
+    /**
      * Get the unit cost from the first related inventory record.
      */
     public function unitCost(): ?float

@@ -2,6 +2,7 @@
 
 use App\Models\Admission;
 use App\Models\Appointment;
+use App\Models\Billing;
 use App\Models\Category;
 use App\Models\Complaint;
 use App\Models\Consultation;
@@ -18,6 +19,8 @@ use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Vital;
 use App\Models\Ward;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 function consultationTeamUrl(User $user, string $path = ''): string
 {
@@ -158,6 +161,84 @@ test('the consultation view shows the patient clinical records', function () {
             ->where('consultation.id', $appointment->getKey())
             ->has('records.vital-signs', 1)
             ->has('options')
+        );
+});
+
+test('treatment services include price list items from nursing subcategories', function () {
+    $user = User::factory()->create();
+    $appointment = consultationRecord($user);
+
+    $nursingCategory = consultationPriceList($user, [
+        'name' => 'Nursing Services',
+        'is_category' => true,
+        'category_id' => null,
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+
+    $nurseWorks = consultationPriceList($user, [
+        'name' => 'Nurse Works',
+        'is_category' => false,
+        'category_id' => $nursingCategory->getKey(),
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+
+    $catheterization = consultationPriceList($user, [
+        'name' => 'Catheterization',
+        'is_category' => false,
+        'category_id' => $nursingCategory->getKey(),
+        'subcategory_id' => $nurseWorks->getKey(),
+        'price' => 1000,
+    ]);
+
+    $this->actingAs($user)
+        ->get(consultationTeamUrl($user, '/'.$appointment->getKey().'/treatments'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('consultations/view')
+            ->where('section', 'treatments')
+            ->where('options.services', fn ($services) => $services->pluck('id')->contains($catheterization->getKey())
+                && ! $services->pluck('id')->contains($nurseWorks->getKey()))
+        );
+});
+
+test('treatment services include price list items from maternity subcategories', function () {
+    $user = User::factory()->create();
+    $appointment = consultationRecord($user);
+
+    $maternityCategory = consultationPriceList($user, [
+        'name' => 'Maternity Services',
+        'is_category' => true,
+        'category_id' => null,
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+
+    $maternalCases = consultationPriceList($user, [
+        'name' => 'Maternal Cases',
+        'is_category' => false,
+        'category_id' => $maternityCategory->getKey(),
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+
+    $normalDelivery = consultationPriceList($user, [
+        'name' => 'Normal Delivery With No Complications',
+        'is_category' => false,
+        'category_id' => $maternityCategory->getKey(),
+        'subcategory_id' => $maternalCases->getKey(),
+        'price' => 10000,
+    ]);
+
+    $this->actingAs($user)
+        ->get(consultationTeamUrl($user, '/'.$appointment->getKey().'/treatments'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('consultations/view')
+            ->where('section', 'treatments')
+            ->where('options.services', fn ($services) => $services->pluck('id')->contains($normalDelivery->getKey())
+                && ! $services->pluck('id')->contains($maternalCases->getKey()))
         );
 });
 
@@ -443,4 +524,105 @@ test('consultations from another team are not visible', function () {
     $this->actingAs($user)
         ->get(consultationTeamUrl($user, '/'.$appointment->getKey()))
         ->assertNotFound();
+});
+
+test('a consultant can create a billing from the consultations page', function () {
+    $user = User::factory()->create();
+    $patient = consultationPatient($user);
+    $priceList = consultationPriceList($user, ['name' => 'Dressing']);
+
+    $permission = Permission::firstOrCreate([
+        'name' => 'view consultations',
+        'guard_name' => 'web',
+    ]);
+    $role = Role::create([
+        'name' => 'consultant_'.uniqid(),
+        'guard_name' => 'web',
+    ]);
+    $role->givePermissionTo($permission);
+    $user->assignRole($role);
+
+    $this->actingAs($user)
+        ->from(consultationTeamUrl($user))
+        ->post('/'.$user->currentTeam->slug.'/billings/new', [
+            'existing_patient_id' => $patient->slug,
+            'billings' => [
+                [
+                    'lines' => [
+                        ['price_list_id' => $priceList->getKey(), 'unitPrice' => 2000],
+                    ],
+                    'total' => 2000,
+                ],
+            ],
+        ])
+        ->assertRedirect(consultationTeamUrl($user));
+
+    $billing = Billing::query()->where('patient_id', $patient->slug)->first();
+
+    expect($billing)->not->toBeNull()
+        ->and((float) $billing->total)->toBe(2000.0)
+        ->and((int) $billing->user_id)->toBe($user->getKey());
+});
+
+test('the consultation billing services include nursing and maternity subcategory items', function () {
+    $user = User::factory()->create();
+
+    $nursingCategory = consultationPriceList($user, [
+        'name' => 'Nursing Services',
+        'is_category' => true,
+        'category_id' => null,
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+    $nurseWorks = consultationPriceList($user, [
+        'name' => 'Nurse Works',
+        'is_category' => false,
+        'category_id' => $nursingCategory->getKey(),
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+    $nursingItem = consultationPriceList($user, [
+        'name' => 'RBS (Ward Patients)',
+        'is_category' => false,
+        'category_id' => $nursingCategory->getKey(),
+        'subcategory_id' => $nurseWorks->getKey(),
+        'price' => 1000,
+    ]);
+
+    $maternityCategory = consultationPriceList($user, [
+        'name' => 'Maternity Services',
+        'is_category' => true,
+        'category_id' => null,
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+    $maternalCases = consultationPriceList($user, [
+        'name' => 'Maternal Cases',
+        'is_category' => false,
+        'category_id' => $maternityCategory->getKey(),
+        'subcategory_id' => null,
+        'price' => null,
+    ]);
+    $maternityItem = consultationPriceList($user, [
+        'name' => 'Normal Delivery With No Complications',
+        'is_category' => false,
+        'category_id' => $maternityCategory->getKey(),
+        'subcategory_id' => $maternalCases->getKey(),
+        'price' => 10000,
+    ]);
+
+    $this->actingAs($user)
+        ->get(consultationTeamUrl($user))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('consultations/index')
+            ->where('newBillingOptions.services', function ($services) use ($nursingItem, $maternityItem, $nurseWorks, $maternalCases): bool {
+                $ids = collect($services)->pluck('id');
+
+                return $ids->contains($nursingItem->getKey())
+                    && $ids->contains($maternityItem->getKey())
+                    && ! $ids->contains($nurseWorks->getKey())
+                    && ! $ids->contains($maternalCases->getKey());
+            })
+        );
 });

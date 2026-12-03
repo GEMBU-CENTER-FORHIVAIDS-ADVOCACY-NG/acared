@@ -114,11 +114,15 @@ Route::prefix('{current_team}')
         // Billings - Patient search is accessible without 'view finance' permission
         Route::get('billings/patients/search', [BillingController::class, 'searchPatients'])->name('billings.patients.search');
 
+        // Creating a billing is also allowed from consultations, where the user may not have finance access.
+        Route::middleware('permission:view finance|view consultations')->group(function () {
+            Route::post('billings/new', [BillingController::class, 'newBilling'])->name('billings.new');
+        });
+
         Route::middleware('permission:view finance')->group(function () {
             Route::get('billings', [BillingController::class, 'index'])->name('billings.index');
             Route::get('billings/history', [BillingController::class, 'history'])->name('billings.history');
             Route::post('billings', [BillingController::class, 'store'])->name('billings.store');
-            Route::post('billings/new', [BillingController::class, 'newBilling'])->name('billings.new');
             Route::delete('billings/bulk', [BillingController::class, 'bulkDestroy'])->name('billings.bulk.destroy');
             Route::get('billings/{billing}', [BillingController::class, 'show'])
                 ->withTrashed()

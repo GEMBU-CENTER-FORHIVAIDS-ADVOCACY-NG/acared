@@ -127,20 +127,7 @@ class BillingController extends Controller
                         'price' => (float) ($priceList->price ?? 0),
                     ])->values(),
                 'services' => PriceList::query()
-                    ->where(function (Builder $query): void {
-                        $query->whereHas('subCategory', fn (Builder $q) => $q->whereIn('name', [
-                            'Treatment',
-                            'Nursing Services',
-                            'Maternity Services',
-                            'Mortuary Services',
-                            'Surgery',
-                            'Ophthalmic Services',
-                            'Dental Services',
-                            'Imaging',
-                            'Imaging/Radiography',
-                        ]))
-                            ->orWhereHas('category', fn (Builder $q) => $q->whereRaw('LOWER(name) = ?', ['surgery']));
-                    })
+                    ->billableServices()
                     ->orderBy('name')
                     ->get(['id', 'name', 'price'])
                     ->all(),
@@ -356,7 +343,7 @@ class BillingController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Billing applied to {$patientSlug}."]);
 
-        return to_route('billings.index', $user->currentTeam->slug);
+        return back(fallback: route('billings.index', $user->currentTeam->slug));
     }
 
     /**

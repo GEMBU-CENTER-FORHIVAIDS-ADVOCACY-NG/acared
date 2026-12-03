@@ -21,6 +21,7 @@ import {
     Table,
     TableBody,
     TableCell,
+    TableFooter,
     TableHead,
     TableHeader,
     TableRow,
@@ -446,6 +447,27 @@ export default function BillingHistory({
                                     ))
                                 )}
                             </TableBody>
+                            {billings.data.length > 0 ? (
+                                <TableFooter>
+                                    <TableRow>
+                                        <TableCell colSpan={5}>
+                                            <span className="font-medium">
+                                                Grand total
+                                            </span>
+                                            <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                                {summary.count.toLocaleString()}{' '}
+                                                billing
+                                                {summary.count !== 1 ? 's' : ''}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="font-semibold tabular-nums">
+                                            {currencySymbol}{' '}
+                                            {summary.total.toLocaleString()}
+                                        </TableCell>
+                                        <TableCell colSpan={3} />
+                                    </TableRow>
+                                </TableFooter>
+                            ) : null}
                         </Table>
                     </CardContent>
                 </Card>

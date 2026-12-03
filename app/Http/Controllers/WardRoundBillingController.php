@@ -7,7 +7,6 @@ use App\Models\Line;
 use App\Models\PriceList;
 use App\Models\Treatment;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -61,20 +60,7 @@ class WardRoundBillingController extends Controller
         return [
             'services' => PriceList::query()
                 ->where('team_id', $teamId)
-                ->where(function (Builder $query): void {
-                    $query->whereHas('subCategory', fn (Builder $q) => $q->whereIn('name', [
-                        'Treatment',
-                        'Nursing Services',
-                        'Maternity Services',
-                        'Mortuary Services',
-                        'Surgery',
-                        'Ophthalmic Services',
-                        'Dental Services',
-                        'Imaging',
-                        'Imaging/Radiography',
-                    ]))
-                        ->orWhereHas('category', fn (Builder $q) => $q->whereRaw('LOWER(name) = ?', ['surgery']));
-                })
+                ->billableServices()
                 ->orderBy('name')
                 ->get(['id', 'name', 'price'])
                 ->map(fn (PriceList $priceList) => [

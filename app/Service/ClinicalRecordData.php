@@ -167,6 +167,7 @@ class ClinicalRecordData
                 ->where(function (Builder $query): void {
                     $query->whereHas('subCategory', fn (Builder $q) => $q->whereIn('name', [
                         'Treatment',
+                        'Nursing',
                         'Nursing Services',
                         'Maternity Services',
                         'Mortuary Services',
@@ -174,7 +175,11 @@ class ClinicalRecordData
                         'Ophthalmic Services',
                         'Dental Services',
                     ]))
-                        ->orWhereHas('category', fn (Builder $q) => $q->whereRaw('LOWER(name) = ?', ['surgery']));
+                        ->orWhereHas('category', fn (Builder $q) => $q->whereRaw('LOWER(name) = ?', ['surgery']))
+                        ->orWhere(function (Builder $q): void {
+                            $q->whereHas('category', fn (Builder $category) => $category->whereRaw('LOWER(name) IN (?, ?, ?, ?)', ['nursing', 'nursing services', 'maternity', 'maternity services']))
+                                ->where(fn (Builder $q) => $q->whereNotNull('subcategory_id')->orWhereNotNull('price'));
+                        });
                 })
                 ->orderBy('name')
                 ->get(['id', 'name', 'price'])
