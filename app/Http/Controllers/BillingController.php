@@ -17,6 +17,7 @@ use App\Models\Prescription;
 use App\Models\PriceList;
 use App\Models\Treatment;
 use App\Models\User;
+use App\Models\WalletHistory;
 use App\Service\DashboardCurrency;
 use App\Service\DashboardTenant;
 use Illuminate\Database\Eloquent\Builder;
@@ -231,7 +232,14 @@ class BillingController extends Controller
         $query = $this->filteredQuery($filters);
 
         $billings = (clone $query)
-            ->with(['patient', 'user', 'payments.method'])
+            ->with([
+                'patient',
+                'user',
+                'payments.method',
+                'billable' => function (MorphTo $morphTo): void {
+                    $morphTo->morphWith([WalletHistory::class => ['method']]);
+                },
+            ])
             ->orderBy($filters['sort'], $filters['direction'])
             ->paginate($filters['perPage'])
             ->withQueryString()
@@ -253,7 +261,16 @@ class BillingController extends Controller
      */
     public function show(Request $request, string $current_team, Billing $billing): Response
     {
-        $billing->load(['patient', 'user', 'payments.method', 'payments.user', 'lines.priceList']);
+        $billing->load([
+            'patient',
+            'user',
+            'payments.method',
+            'payments.user',
+            'lines.priceList',
+            'billable' => function (MorphTo $morphTo): void {
+                $morphTo->morphWith([WalletHistory::class => ['method']]);
+            },
+        ]);
 
         return Inertia::render('finance/billings/show', [
             'currencySymbol' => DashboardCurrency::symbol(),
@@ -682,23 +699,41 @@ class BillingController extends Controller
      */
     private function listItem(Billing $billing): array
     {
-        $paymentMethod = $billing->payments
-            ->pluck('method.name')
-            ->filter()
-            ->unique()
-            ->implode(', ');
-
         return [
             'id' => $billing->getKey(),
             'patientId' => $billing->patient_id,
             'patientName' => $billing->patient?->fullName,
             'cashierName' => $billing->user?->name,
             'billableType' => $billing->billable_type ? class_basename($billing->billable_type) : null,
-            'paymentMethod' => $paymentMethod !== '' ? $paymentMethod : null,
+            'paymentMethod' => $this->paymentMethod($billing),
             'total' => (float) $billing->total,
             'status' => $billing->status,
             'createdAt' => $billing->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Resolve the payment method(s) shown for a billing.
+     */
+    private function paymentMethod(Billing $billing): ?string
+    {
+        $paymentMethod = $billing->payments
+            ->pluck('method.name')
+            ->filter()
+            ->unique()
+            ->implode(', ');
+
+        if ($paymentMethod !== '') {
+            return $paymentMethod;
+        }
+
+        $billable = $billing->billable;
+
+        if ($billable instanceof WalletHistory) {
+            return $billable->method?->name;
+        }
+
+        return null;
     }
 
     /**
@@ -745,6 +780,7 @@ class BillingController extends Controller
             'patientId' => $billing->patient_id,
             'patientName' => $billing->patient?->fullName,
             'billableType' => $billing->billable_type ? class_basename($billing->billable_type) : null,
+            'method' => $this->paymentMethod($billing),
             'total' => (float) $billing->total,
             'status' => $billing->status,
             'createdAt' => $billing->created_at?->toIso8601String(),

@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -61,7 +62,7 @@ class WalletHistoryController extends Controller
         ];
 
         $rows = WalletHistory::query()
-            ->with(['patient', 'user', 'method', 'team', 'lines.priceList', 'payment.billing.billable'])
+            ->with(['patient', 'user', 'method', 'team', 'lines.priceList', 'billing.payments.method', 'payment.billing.billable'])
             ->when($filters['q'] !== '', fn (Builder $builder) => $builder->where(fn (Builder $builder) => $builder
                 ->where('patient_id', 'like', '%'.$filters['q'].'%')
                 ->orWhereHas('patient', fn (Builder $patient) => $patient->where('fullName', 'like', '%'.$filters['q'].'%'))
@@ -73,7 +74,7 @@ class WalletHistoryController extends Controller
             ->latest()
             ->paginate($filters['perPage'])
             ->withQueryString()
-            ->through(fn (WalletHistory $history) => $this->serialize($history));
+            ->through(fn (WalletHistory $history) => $this->serialize($history, $history->billing));
 
         return Inertia::render('finance/wallet-history/index', [
             'histories' => $rows,
@@ -162,130 +163,152 @@ class WalletHistoryController extends Controller
         $teamId = $request->user()->currentTeam->getKey();
         $userId = $request->user()->getKey();
 
-        /** @var WalletHistory $walletHistory */
-        $walletHistory = null;
-
-        DB::transaction(function () use ($data, $teamId, $userId, &$walletHistory): void {
-            $method = Method::query()->whereKey($data['method_id'])->firstOrFail();
+        $walletHistory = DB::transaction(function () use ($data, $teamId, $userId): WalletHistory {
             $patientId = $data['patient_id'];
-            $credit = round((float) ($data['credit'] ?? 0));
-            $debit = round((float) ($data['debit'] ?? 0));
-            $payment = null;
+            $depositPriceList = PriceList::withoutGlobalScope('team')
+                ->where('name', 'Deposit')
+                ->whereNull('deleted_at')
+                ->first();
 
-            // For Wallet method: only debit is allowed
-            if ($method->name === 'Wallet') {
-                $walletPatientId = $data['wallet_patient_id'] ?? $patientId;
+            $creditTotal = 0.0;
+            $debitTotal = 0.0;
+            $paymentTotal = 0.0;
+            $methodIds = [];
+            $paymentRows = [];
+            $otherPatientDebits = [];
 
-                $walletHistory = WalletHistory::create([
-                    'team_id' => $teamId,
-                    'patient_id' => $walletPatientId,
-                    'user_id' => $userId,
-                    'method_id' => $method->getKey(),
-                    'debit' => $debit,
-                ]);
+            foreach ($data['payments'] as $row) {
+                $method = Method::query()->whereKey($row['method_id'])->firstOrFail();
+                $amount = round((float) ($row['amount'] ?? 0), 2);
+                $methodIds[] = $method->getKey();
 
-                // Create a Billing record with WalletHistory as billable
-                $billing = Billing::create([
-                    'team_id' => $teamId,
-                    'patient_id' => $walletPatientId,
-                    'user_id' => $userId,
-                    'billable_type' => WalletHistory::class,
-                    'billable_id' => $walletHistory->getKey(),
-                    'total' => $debit,
-                    'status' => 'paid',
-                ]);
+                if ($method->name === 'Wallet') {
+                    $walletDebit = round((float) ($row['wallet_debit'] ?? $amount), 2);
+                    $walletPatientId = $row['wallet_patient_id'] ?? $patientId;
 
-                // Automatically create a Deposit line item for wallet debit
-                $depositPriceList = PriceList::withoutGlobalScope('team')
-                    ->where('name', 'Deposit')
-                    ->whereNull('deleted_at')
-                    ->first();
-
-                if ($depositPriceList) {
-                    Line::create([
-                        'team_id' => $teamId,
+                    $paymentRows[] = [
+                        'method' => $method,
                         'patient_id' => $walletPatientId,
-                        'price_list_id' => $depositPriceList->id,
-                        'unitPrice' => $debit,
-                        'quantity' => 1,
-                        'paid' => true,
-                        'lineable_type' => WalletHistory::class,
-                        'lineable_id' => $walletHistory->getKey(),
-                    ]);
+                        'columns' => ['wallet' => $walletDebit],
+                        'coupon' => null,
+                    ];
+
+                    $paymentTotal += $walletDebit;
+
+                    if ($walletPatientId === $patientId) {
+                        $debitTotal += $walletDebit;
+                    } else {
+                        // A wallet debit for another patient needs its own ledger row.
+                        $otherPatientDebits[] = [
+                            'patient_id' => $walletPatientId,
+                            'method_id' => $method->getKey(),
+                            'debit' => $walletDebit,
+                        ];
+                    }
+
+                    continue;
                 }
-            } else {
-                // For non-Wallet methods: credit (deposit) to patient wallet
+
+                $credit = match ($method->name) {
+                    'Discount' => round((float) ($row['discount_amount'] ?? $amount), 2),
+                    'Mercy Fund', 'Infant Formula' => round((float) ($row['coupon_discount_amount'] ?? $amount), 2),
+                    default => $amount,
+                };
+
                 $paymentColumns = match ($method->name) {
                     'Discount' => [
-                        'discount_percentage' => (int) ($data['discount_percentage'] ?? 0),
-                        'discount_amount' => (float) ($data['discount_amount'] ?? $credit),
-                    ],
-                    'Wallet' => [
-                        'wallet' => (float) ($data['wallet_debit'] ?? $credit),
+                        'discount_percentage' => (int) ($row['discount_percentage'] ?? 0),
+                        'discount_amount' => $credit,
                     ],
                     'Mercy Fund' => ['mercy_fund' => $credit],
                     'Infant Formula' => ['infant_formula' => $credit],
                     default => ['amount' => $credit],
                 };
 
-                $payment = Payment::create([
-                    'team_id' => $teamId,
-                    'patient_id' => $patientId,
-                    'user_id' => $userId,
-                    'method_id' => $method->getKey(),
-                    ...$paymentColumns,
-                ]);
+                $coupon = null;
 
-                if (($data['coupon_id'] ?? null) && ($data['coupon_discount_amount'] ?? 0) > 0
+                if (($row['coupon_id'] ?? null) && $credit > 0
                     && in_array($method->name, ['Mercy Fund', 'Infant Formula'], true)) {
-                    $payment->couponUsage()->create([
-                        'coupon_id' => $data['coupon_id'],
-                        'user_id' => $userId,
-                        'discount_amount' => $data['coupon_discount_amount'],
-                    ]);
+                    $coupon = [
+                        'coupon_id' => $row['coupon_id'],
+                        'discount_amount' => $credit,
+                    ];
                 }
 
-                Patient::query()->where('slug', $patientId)->increment('wallet', $credit);
-
-                $walletHistory = WalletHistory::create([
-                    'team_id' => $teamId,
+                $paymentRows[] = [
+                    'method' => $method,
                     'patient_id' => $patientId,
+                    'columns' => $paymentColumns,
+                    'coupon' => $coupon,
+                ];
+
+                $creditTotal += $credit;
+                $paymentTotal += $credit;
+            }
+
+            // One wallet transaction, with every payment method hanging off it.
+            $walletHistory = WalletHistory::create([
+                'team_id' => $teamId,
+                'patient_id' => $patientId,
+                'user_id' => $userId,
+                'method_id' => $methodIds[0],
+                'credit' => $creditTotal,
+                'debit' => $debitTotal,
+            ]);
+
+            $billing = Billing::create([
+                'team_id' => $teamId,
+                'patient_id' => $patientId,
+                'user_id' => $userId,
+                'billable_type' => WalletHistory::class,
+                'billable_id' => $walletHistory->getKey(),
+                'total' => $paymentTotal,
+                'status' => 'paid',
+            ]);
+
+            foreach ($paymentRows as $paymentRow) {
+                $payment = Payment::create([
+                    'team_id' => $teamId,
+                    'patient_id' => $paymentRow['patient_id'],
                     'user_id' => $userId,
-                    'method_id' => $method->getKey(),
-                    'payment_id' => $payment->getKey(),
-                    'credit' => $credit,
+                    'billing_id' => $billing->getKey(),
+                    'method_id' => $paymentRow['method']->getKey(),
+                    ...$paymentRow['columns'],
                 ]);
 
-                // Create a Billing record with WalletHistory as billable
-                $billing = Billing::create([
-                    'team_id' => $teamId,
-                    'patient_id' => $patientId,
-                    'user_id' => $userId,
-                    'billable_type' => WalletHistory::class,
-                    'billable_id' => $walletHistory->getKey(),
-                    'total' => $credit,
-                    'status' => 'paid',
-                ]);
-
-                // Automatically create a Deposit line item for wallet credit
-                $depositPriceList = PriceList::withoutGlobalScope('team')
-                    ->where('name', 'Deposit')
-                    ->whereNull('deleted_at')
-                    ->first();
-
-                if ($depositPriceList) {
-                    Line::create([
-                        'team_id' => $teamId,
-                        'patient_id' => $patientId,
-                        'price_list_id' => $depositPriceList->id,
-                        'unitPrice' => $credit,
-                        'quantity' => 1,
-                        'paid' => true,
-                        'lineable_type' => WalletHistory::class,
-                        'lineable_id' => $walletHistory->getKey(),
+                if ($paymentRow['coupon'] !== null) {
+                    $payment->couponUsage()->create([
+                        ...$paymentRow['coupon'],
+                        'user_id' => $userId,
                     ]);
                 }
             }
+
+            // Wallet debits for another patient still need their own wallet ledger row.
+            foreach ($otherPatientDebits as $debitRow) {
+                WalletHistory::create([
+                    'team_id' => $teamId,
+                    'patient_id' => $debitRow['patient_id'],
+                    'user_id' => $userId,
+                    'method_id' => $debitRow['method_id'],
+                    'debit' => $debitRow['debit'],
+                ]);
+            }
+
+            if ($depositPriceList) {
+                Line::create([
+                    'team_id' => $teamId,
+                    'patient_id' => $patientId,
+                    'price_list_id' => $depositPriceList->id,
+                    'unitPrice' => $paymentTotal,
+                    'quantity' => 1,
+                    'paid' => true,
+                    'lineable_type' => WalletHistory::class,
+                    'lineable_id' => $walletHistory->getKey(),
+                ]);
+            }
+
+            return $walletHistory;
         });
 
         return to_route('finance.wallet-history.show', [
@@ -296,8 +319,18 @@ class WalletHistoryController extends Controller
 
     public function show(Request $request, string $current_team, WalletHistory $wallet_history): Response
     {
+        $wallet_history->load([
+            'patient',
+            'user',
+            'method',
+            'team',
+            'lines.priceList',
+            'billing.payments.method',
+            'payment.billing',
+        ]);
+
         return Inertia::render('finance/wallet-history/show', [
-            'history' => $this->serialize($wallet_history->load(['patient', 'user', 'method', 'team', 'lines.priceList', 'payment.billing.billable'])),
+            'history' => $this->serialize($wallet_history, $wallet_history->billing),
         ]);
     }
 
@@ -311,9 +344,11 @@ class WalletHistoryController extends Controller
     public function update(Request $request, string $current_team, WalletHistory $wallet_history): RedirectResponse
     {
         $data = $this->validated($request);
+        $methodId = $data['method_id'] ?? $data['payments'][0]['method_id'] ?? $wallet_history->method_id;
+
         $wallet_history->update([
             'patient_id' => $data['patient_id'],
-            'method_id' => $data['method_id'],
+            'method_id' => $methodId,
             'credit' => $data['credit'],
             'debit' => $data['debit'],
         ]);
@@ -405,51 +440,136 @@ class WalletHistoryController extends Controller
         return to_route('finance.wallet-history.index', $request->user()->currentTeam->slug);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array{patient_id: string, payments: array<int, array<string, mixed>>}
+     */
     private function validated(Request $request): array
     {
         $teamId = $request->user()->currentTeam->getKey();
-        $data = $request->validate([
-            'patient_id' => ['required', 'string', Rule::exists('patients', 'slug')->where('team_id', $teamId)],
-            'method_id' => ['required', 'integer', Rule::exists('methods', 'id')->where('team_id', $teamId)],
-            'credit' => ['nullable', 'numeric', 'min:0'],
-            'debit' => ['nullable', 'numeric', 'min:0'],
-            'discount_amount' => ['nullable', 'numeric', 'min:0'],
-            'coupon_id' => [
-                'nullable',
-                'integer',
-                Rule::exists(Coupon::class, 'id')->where(fn ($query) => $query->where('team_id', $teamId)),
-            ],
-            'coupon_discount_amount' => ['nullable', 'numeric', 'min:0'],
-            'wallet_patient_id' => [
-                'nullable',
-                'string',
-                Rule::exists('patients', 'slug')->where('team_id', $teamId),
-            ],
-        ]);
-        $method = Method::query()->whereKey($data['method_id'])->firstOrFail();
-        $credit = (float) ($data['credit'] ?? 0);
-        $debit = (float) ($data['debit'] ?? 0);
 
-        // Wallet method: only debit (withdrawal) allowed, must have positive debit
-        if ($method->name === 'Wallet') {
-            if ($debit <= 0) {
-                abort(422, 'Choose a positive withdrawal amount.');
-            }
+        $commonRules = [
+            'patient_id' => ['required', 'string', Rule::exists('patients', 'slug')->where('team_id', $teamId)],
+        ];
+
+        if ($request->has('payments')) {
+            $data = $request->validate([
+                ...$commonRules,
+                'payments' => ['required', 'array', 'min:1'],
+                'payments.*.method_id' => ['required', 'integer', Rule::exists(Method::class, 'id')->where('team_id', $teamId)],
+                'payments.*.amount' => ['nullable', 'numeric', 'min:0'],
+                'payments.*.discount_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
+                'payments.*.discount_amount' => ['nullable', 'numeric', 'min:0'],
+                'payments.*.coupon_id' => [
+                    'nullable',
+                    'integer',
+                    Rule::exists(Coupon::class, 'id')->where(fn ($query) => $query->where('team_id', $teamId)),
+                ],
+                'payments.*.coupon_discount_amount' => ['nullable', 'numeric', 'min:0'],
+                'payments.*.wallet_debit' => ['nullable', 'numeric', 'min:0'],
+                'payments.*.wallet_patient_id' => [
+                    'nullable',
+                    'string',
+                    Rule::exists('patients', 'slug')->where('team_id', $teamId),
+                ],
+            ], [
+                'payments.required' => 'Please add at least one payment method.',
+                'payments.min' => 'Please add at least one payment method.',
+                'payments.*.method_id.required' => 'Please select a method for each payment row.',
+            ]);
         } else {
-            // Non-Wallet methods: only credit (deposit) allowed, must have positive credit
-            if ($credit <= 0) {
-                abort(422, 'Choose a positive deposit amount.');
+            // Backward-compatible single-payment payload.
+            $data = $request->validate([
+                ...$commonRules,
+                'method_id' => ['required', 'integer', Rule::exists(Method::class, 'id')->where('team_id', $teamId)],
+                'credit' => ['nullable', 'numeric', 'min:0'],
+                'debit' => ['nullable', 'numeric', 'min:0'],
+                'discount_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
+                'discount_amount' => ['nullable', 'numeric', 'min:0'],
+                'coupon_id' => [
+                    'nullable',
+                    'integer',
+                    Rule::exists(Coupon::class, 'id')->where(fn ($query) => $query->where('team_id', $teamId)),
+                ],
+                'coupon_discount_amount' => ['nullable', 'numeric', 'min:0'],
+                'wallet_debit' => ['nullable', 'numeric', 'min:0'],
+                'wallet_patient_id' => [
+                    'nullable',
+                    'string',
+                    Rule::exists('patients', 'slug')->where('team_id', $teamId),
+                ],
+            ]);
+
+            $data['payments'] = [[
+                'method_id' => $data['method_id'],
+                'amount' => ($data['credit'] ?? 0) ?: ($data['debit'] ?? 0),
+                'discount_percentage' => $data['discount_percentage'] ?? 0,
+                'discount_amount' => $data['discount_amount'] ?? ($data['credit'] ?? 0),
+                'coupon_id' => $data['coupon_id'] ?? null,
+                'coupon_discount_amount' => $data['coupon_discount_amount'] ?? ($data['credit'] ?? 0),
+                'wallet_debit' => $data['wallet_debit'] ?? ($data['debit'] ?? 0),
+                'wallet_patient_id' => $data['wallet_patient_id'] ?? null,
+            ]];
+        }
+
+        foreach ($data['payments'] as $index => $row) {
+            $method = Method::query()->whereKey($row['method_id'])->firstOrFail();
+            $amount = (float) ($row['amount'] ?? 0);
+            $walletDebit = (float) ($row['wallet_debit'] ?? $amount);
+            $discountAmount = (float) ($row['discount_amount'] ?? $amount);
+            $couponAmount = (float) ($row['coupon_discount_amount'] ?? $amount);
+            $effectiveAmount = match ($method->name) {
+                'Wallet' => $walletDebit,
+                'Discount' => $discountAmount,
+                'Mercy Fund', 'Infant Formula' => $couponAmount,
+                default => $amount,
+            };
+
+            if ($effectiveAmount <= 0) {
+                throw ValidationException::withMessages([
+                    'payments.'.$index.'.amount' => $method->name === 'Wallet'
+                        ? 'Choose a positive withdrawal amount.'
+                        : 'Choose a positive deposit amount.',
+                ]);
             }
         }
 
-        return [...$data, 'credit' => $credit, 'debit' => $debit];
+        return $data;
     }
 
-    /** @return array<string, mixed> */
-    private function serialize(WalletHistory $history): array
+    /**
+     * @return array<string, mixed>
+     */
+    private function serialize(WalletHistory $history, ?Billing $billing = null): array
     {
         $billableType = $history->payment?->billing?->billable_type;
+
+        $payments = $billing?->payments
+            ->map(fn (Payment $payment): array => [
+                'id' => $payment->getKey(),
+                'patientId' => $payment->patient_id,
+                'methodName' => $payment->method?->name,
+                'credit' => $payment->method?->name === 'Wallet' ? 0.0 : $this->paymentAmount($payment),
+                'debit' => $payment->method?->name === 'Wallet' ? $this->paymentAmount($payment) : 0.0,
+            ])
+            ->values();
+
+        // Older wallet transactions have no payments attached to their billing,
+        // so fall back to the single method stored on the history itself.
+        if ($payments === null || $payments->isEmpty()) {
+            $payments = collect([[
+                'id' => $history->getKey(),
+                'patientId' => $history->patient_id,
+                'methodName' => $history->method?->name,
+                'credit' => (float) $history->credit,
+                'debit' => (float) $history->debit,
+            ]]);
+        }
+
+        $methodName = $payments
+            ->pluck('methodName')
+            ->filter()
+            ->unique()
+            ->implode(', ');
 
         return [
             'id' => $history->id,
@@ -457,7 +577,7 @@ class WalletHistoryController extends Controller
             'patientName' => $history->patient?->fullName,
             'patientWallet' => (float) ($history->patient->wallet ?? 0),
             'userName' => $history->user?->name,
-            'methodName' => $history->method?->name,
+            'methodName' => $methodName !== '' ? $methodName : $history->method?->name,
             'billableType' => $billableType ? class_basename($billableType) : 'Deposit',
             'teamName' => $history->team?->name,
             'teamAddress' => $history->team?->address,
@@ -467,11 +587,28 @@ class WalletHistoryController extends Controller
                 'unitPrice' => (float) $line->unitPrice,
                 'subtotal' => (float) ($line->quantity ? $line->totalPrice : $line->unitPrice),
             ])->all(),
+            'payments' => $payments->values()->all(),
             'credit' => (float) $history->credit,
             'debit' => (float) $history->debit,
+            'creditTotal' => (float) $history->credit,
+            'debitTotal' => (float) $history->debit,
             'balance' => (float) $history->balance,
             'createdAt' => $history->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Total amount recorded on a payment, across every method column.
+     */
+    private function paymentAmount(Payment $payment): float
+    {
+        return abs(
+            (float) $payment->amount
+            + (float) $payment->discount_amount
+            + (float) $payment->wallet
+            + (float) $payment->mercy_fund
+            + (float) $payment->infant_formula
+        );
     }
 
     /**

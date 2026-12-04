@@ -8,6 +8,7 @@ import {
     TrendingUp,
     TrendingDown,
     Calculator,
+    Plus,
     X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -95,31 +96,41 @@ type Filters = {
     page?: number;
 };
 
-const SPECIAL_METHODS = ['Discount', 'Wallet', 'Mercy Fund', 'Infant Formula'];
-
 const today = new Date().toISOString().split('T')[0];
 
-type Form = {
-    patient_id: string;
+type PaymentRow = {
     method_id: string;
-    credit: string;
-    debit: string;
+    amount: string;
+    discount_percentage: string;
     discount_amount: string;
     coupon_id: string;
     coupon_discount_amount: string;
+    wallet_debit: string;
     wallet_patient_id: string;
+};
+
+function emptyPayment(methodId = ''): PaymentRow {
+    return {
+        method_id: methodId,
+        amount: '',
+        discount_percentage: '0',
+        discount_amount: '',
+        coupon_id: '',
+        coupon_discount_amount: '',
+        wallet_debit: '',
+        wallet_patient_id: '',
+    };
+}
+
+type Form = {
+    patient_id: string;
+    payments: PaymentRow[];
 };
 
 function emptyForm(): Form {
     return {
         patient_id: '',
-        method_id: '',
-        credit: '',
-        debit: '',
-        discount_amount: '',
-        coupon_id: '',
-        coupon_discount_amount: '',
-        wallet_patient_id: '',
+        payments: [emptyPayment()],
     };
 }
 
@@ -152,9 +163,11 @@ export default function WalletHistoryIndex({
     const [editing, setEditing] = useState<History | null>(null);
     const [deleting, setDeleting] = useState<History | null>(null);
     const [open, setOpen] = useState(false);
-    const [viewing, setViewing] = useState<History | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const [paymentMethodErrors, setPaymentMethodErrors] = useState<number[]>(
+        [],
+    );
     const [transferError, setTransferError] = useState<string | null>(null);
     const [transferFieldErrors, setTransferFieldErrors] = useState<
         Record<string, string>
@@ -163,6 +176,26 @@ export default function WalletHistoryIndex({
     const [deleteProcessing, setDeleteProcessing] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [transferProcessing, setTransferProcessing] = useState(false);
+
+    // Per-row wallet patient search state
+    const [walletPatientSearchQueries, setWalletPatientSearchQueries] =
+        useState<Record<number, string>>({});
+    const [walletPatientSearchResults, setWalletPatientSearchResults] =
+        useState<Record<number, PatientOption[]>>({});
+    const [walletPatientSearchOpen, setWalletPatientSearchOpen] = useState<
+        Record<number, boolean>
+    >({});
+    const [walletPatientSearchLoading, setWalletPatientSearchLoading] =
+        useState<Record<number, boolean>>({});
+    const walletPatientSearchInputRefs = useRef<
+        Record<number, HTMLInputElement | null>
+    >({});
+    const walletPatientSearchContainerRefs = useRef<
+        Record<number, HTMLDivElement | null>
+    >({});
+    const walletDebounceTimerRefs = useRef<
+        Record<number, ReturnType<typeof setTimeout> | null>
+    >({});
 
     // Server-side patient search state
     const [patientSearchQuery, setPatientSearchQuery] = useState('');
@@ -174,21 +207,6 @@ export default function WalletHistoryIndex({
     const patientSearchInputRef = useRef<HTMLInputElement>(null);
     const patientSearchContainerRef = useRef<HTMLDivElement>(null);
     const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    // Wallet patient search state
-    const [walletPatientSearchQuery, setWalletPatientSearchQuery] =
-        useState('');
-    const [walletPatientSearchResults, setWalletPatientSearchResults] =
-        useState<PatientOption[]>([]);
-    const [walletPatientSearchOpen, setWalletPatientSearchOpen] =
-        useState(false);
-    const [walletPatientSearchLoading, setWalletPatientSearchLoading] =
-        useState(false);
-    const walletPatientSearchInputRef = useRef<HTMLInputElement>(null);
-    const walletPatientSearchContainerRef = useRef<HTMLDivElement>(null);
-    const walletDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-        null,
-    );
 
     // Transfer modal state
     const [transferOpen, setTransferOpen] = useState(false);
@@ -226,12 +244,30 @@ export default function WalletHistoryIndex({
             { preserveState: true, preserveScroll: true, replace: true },
         );
 
-    const selectedMethod = methods.find(
-        (method) => String(method.id) === form.method_id,
+    const methodsById = useMemo(
+        () => new Map(methods.map((method) => [method.id, method.name])),
+        [methods],
     );
-    const methodName = selectedMethod?.name ?? '';
-    const isWalletMethod = methodName === 'Wallet';
-    const isSpecialMethod = SPECIAL_METHODS.includes(methodName);
+
+    const methodName = (row: PaymentRow) =>
+        methodsById.get(Number(row.method_id)) ?? '';
+
+    const totalAmount = useMemo(
+        () =>
+            form.payments.reduce((sum, row) => {
+                const name = methodName(row);
+                const value =
+                    name === 'Wallet'
+                        ? Number(row.wallet_debit || 0)
+                        : name === 'Discount'
+                          ? Number(row.discount_amount || 0)
+                          : name === 'Mercy Fund' || name === 'Infant Formula'
+                            ? Number(row.coupon_discount_amount || 0)
+                            : Number(row.amount || 0);
+                return sum + (Number.isFinite(value) ? value : 0);
+            }, 0),
+        [form.payments, methodsById],
+    );
 
     // Patient balance from search results
     const patientBalance = useMemo(() => {
@@ -242,16 +278,6 @@ export default function WalletHistoryIndex({
         return found?.wallet ?? 0;
     }, [form.patient_id, patientSearchResults]);
 
-    // Wallet patient balance
-    const walletPatientBalance = useMemo(() => {
-        if (!form.wallet_patient_id) return 0;
-        const found = walletPatientSearchResults.find(
-            (p) => p.slug === form.wallet_patient_id,
-        );
-        return found?.wallet ?? 0;
-    }, [form.wallet_patient_id, walletPatientSearchResults]);
-
-    // Get label for selected patient
     const getPatientLabel = useCallback(
         (slug: string) => {
             if (!slug) return '';
@@ -261,14 +287,12 @@ export default function WalletHistoryIndex({
         [patientSearchResults],
     );
 
-    // Get label for selected wallet patient
     const getWalletPatientLabel = useCallback(
-        (slug: string) => {
-            if (!slug) return '';
-            const found = walletPatientSearchResults.find(
-                (p) => p.slug === slug,
-            );
-            return found?.label ?? slug;
+        (rowIndex: number, patientSlug: string) => {
+            if (!patientSlug) return '';
+            const results = walletPatientSearchResults[rowIndex] ?? [];
+            const found = results.find((p) => p.slug === patientSlug);
+            return found?.label ?? patientSlug;
         },
         [walletPatientSearchResults],
     );
@@ -308,45 +332,53 @@ export default function WalletHistoryIndex({
         [team],
     );
 
-    // Debounced search for wallet patients
     const searchWalletPatients = useCallback(
-        (query: string) => {
-            if (walletDebounceTimerRef.current) {
-                clearTimeout(walletDebounceTimerRef.current);
+        (rowIndex: number, query: string) => {
+            if (walletDebounceTimerRefs.current[rowIndex]) {
+                clearTimeout(walletDebounceTimerRefs.current[rowIndex]);
             }
-
             if (!query.trim()) {
-                setWalletPatientSearchResults([]);
+                setWalletPatientSearchResults((prev) => ({
+                    ...prev,
+                    [rowIndex]: [],
+                }));
                 return;
             }
-
-            setWalletPatientSearchLoading(true);
-            walletDebounceTimerRef.current = setTimeout(() => {
+            setWalletPatientSearchLoading((prev) => ({
+                ...prev,
+                [rowIndex]: true,
+            }));
+            walletDebounceTimerRefs.current[rowIndex] = setTimeout(() => {
                 const url = WalletHistory.patients.search.url(team, {
                     query: { q: query },
                 });
                 fetch(url, {
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 })
                     .then((res) => res.json())
                     .then((results) => {
-                        setWalletPatientSearchResults(results);
-                        setWalletPatientSearchLoading(false);
+                        setWalletPatientSearchResults((prev) => ({
+                            ...prev,
+                            [rowIndex]: results,
+                        }));
+                        setWalletPatientSearchLoading((prev) => ({
+                            ...prev,
+                            [rowIndex]: false,
+                        }));
                     })
                     .catch(() => {
-                        setWalletPatientSearchLoading(false);
+                        setWalletPatientSearchLoading((prev) => ({
+                            ...prev,
+                            [rowIndex]: false,
+                        }));
                     });
             }, 300);
         },
         [team],
     );
 
-    // Close patient dropdown on outside click
     useEffect(() => {
         if (!patientSearchOpen) return;
-
         const handleClick = (event: MouseEvent) => {
             if (
                 patientSearchContainerRef.current &&
@@ -357,37 +389,38 @@ export default function WalletHistoryIndex({
                 setPatientSearchOpen(false);
             }
         };
-
         document.addEventListener('mousedown', handleClick);
         return () => document.removeEventListener('mousedown', handleClick);
     }, [patientSearchOpen]);
 
-    // Close wallet patient dropdown on outside click
     useEffect(() => {
-        if (!walletPatientSearchOpen) return;
-
+        const openRows = Object.entries(walletPatientSearchOpen)
+            .filter(([, isOpen]) => isOpen)
+            .map(([index]) => Number(index));
+        if (openRows.length === 0) return;
         const handleClick = (event: MouseEvent) => {
-            if (
-                walletPatientSearchContainerRef.current &&
-                !walletPatientSearchContainerRef.current.contains(
-                    event.target as Node,
-                )
-            ) {
-                setWalletPatientSearchOpen(false);
-            }
+            openRows.forEach((rowIndex) => {
+                const container =
+                    walletPatientSearchContainerRefs.current[rowIndex];
+                if (container && !container.contains(event.target as Node)) {
+                    setWalletPatientSearchOpen((prev) => ({
+                        ...prev,
+                        [rowIndex]: false,
+                    }));
+                }
+            });
         };
-
         document.addEventListener('mousedown', handleClick);
         return () => document.removeEventListener('mousedown', handleClick);
     }, [walletPatientSearchOpen]);
 
-    // Cleanup debounce timers
     useEffect(() => {
         return () => {
             if (debounceTimerRef.current)
                 clearTimeout(debounceTimerRef.current);
-            if (walletDebounceTimerRef.current)
-                clearTimeout(walletDebounceTimerRef.current);
+            Object.values(walletDebounceTimerRefs.current).forEach((timer) => {
+                if (timer) clearTimeout(timer);
+            });
             if (transferFromDebounceRef.current)
                 clearTimeout(transferFromDebounceRef.current);
             if (transferToDebounceRef.current)
@@ -395,112 +428,86 @@ export default function WalletHistoryIndex({
         };
     }, []);
 
-    // Debounced search for negative balance patients (transfer from)
     const searchTransferFromPatients = useCallback(
         (query: string) => {
-            if (transferFromDebounceRef.current) {
+            if (transferFromDebounceRef.current)
                 clearTimeout(transferFromDebounceRef.current);
-            }
-
             if (!query.trim()) {
                 setTransferFromSearchResults([]);
                 return;
             }
-
             setTransferFromSearchLoading(true);
             transferFromDebounceRef.current = setTimeout(() => {
-                const url = WalletHistory.patients.negativeBalance.search.url(
-                    team,
-                    { query: { q: query } },
-                );
-                fetch(url, {
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                })
+                fetch(
+                    WalletHistory.patients.negativeBalance.search.url(team, {
+                        query: { q: query },
+                    }),
+                    { headers: { 'X-Requested-With': 'XMLHttpRequest' } },
+                )
                     .then((res) => res.json())
                     .then((results) => {
                         setTransferFromSearchResults(results);
                         setTransferFromSearchLoading(false);
                     })
-                    .catch(() => {
-                        setTransferFromSearchLoading(false);
-                    });
+                    .catch(() => setTransferFromSearchLoading(false));
             }, 300);
         },
         [team],
     );
 
-    // Debounced search for all patients (transfer to)
     const searchTransferToPatients = useCallback(
         (query: string) => {
-            if (transferToDebounceRef.current) {
+            if (transferToDebounceRef.current)
                 clearTimeout(transferToDebounceRef.current);
-            }
-
             if (!query.trim()) {
                 setTransferToSearchResults([]);
                 return;
             }
-
             setTransferToSearchLoading(true);
             transferToDebounceRef.current = setTimeout(() => {
-                const url = WalletHistory.patients.search.url(team, {
-                    query: { q: query },
-                });
-                fetch(url, {
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                })
+                fetch(
+                    WalletHistory.patients.search.url(team, {
+                        query: { q: query },
+                    }),
+                    { headers: { 'X-Requested-With': 'XMLHttpRequest' } },
+                )
                     .then((res) => res.json())
                     .then((results) => {
                         setTransferToSearchResults(results);
                         setTransferToSearchLoading(false);
                     })
-                    .catch(() => {
-                        setTransferToSearchLoading(false);
-                    });
+                    .catch(() => setTransferToSearchLoading(false));
             }, 300);
         },
         [team],
     );
 
-    // Close transfer from dropdown on outside click
     useEffect(() => {
         if (!transferFromSearchOpen) return;
-
         const handleClick = (event: MouseEvent) => {
             if (
                 transferFromContainerRef.current &&
                 !transferFromContainerRef.current.contains(event.target as Node)
-            ) {
+            )
                 setTransferFromSearchOpen(false);
-            }
         };
-
         document.addEventListener('mousedown', handleClick);
         return () => document.removeEventListener('mousedown', handleClick);
     }, [transferFromSearchOpen]);
 
-    // Close transfer to dropdown on outside click
     useEffect(() => {
         if (!transferToSearchOpen) return;
-
         const handleClick = (event: MouseEvent) => {
             if (
                 transferToContainerRef.current &&
                 !transferToContainerRef.current.contains(event.target as Node)
-            ) {
+            )
                 setTransferToSearchOpen(false);
-            }
         };
-
         document.addEventListener('mousedown', handleClick);
         return () => document.removeEventListener('mousedown', handleClick);
     }, [transferToSearchOpen]);
 
-    // Get label for selected transfer from patient
     const getTransferFromLabel = useCallback(
         (slug: string) => {
             if (!slug) return '';
@@ -512,7 +519,6 @@ export default function WalletHistoryIndex({
         [transferFromSearchResults],
     );
 
-    // Get label for selected transfer to patient
     const getTransferToLabel = useCallback(
         (slug: string) => {
             if (!slug) return '';
@@ -522,30 +528,24 @@ export default function WalletHistoryIndex({
         [transferToSearchResults],
     );
 
-    // Transfer from patient balance
-    const transferFromBalance = useMemo(() => {
-        if (!transferFromPatient) return 0;
-        const found = transferFromSearchResults.find(
-            (p) => p.slug === transferFromPatient,
-        );
-        return found?.wallet ?? 0;
-    }, [transferFromPatient, transferFromSearchResults]);
-
-    // Transfer to patient balance
-    const transferToBalance = useMemo(() => {
-        if (!transferToPatient) return 0;
-        const found = transferToSearchResults.find(
-            (p) => p.slug === transferToPatient,
-        );
-        return found?.wallet ?? 0;
-    }, [transferToPatient, transferToSearchResults]);
+    const transferFromBalance = useMemo(
+        () =>
+            transferFromSearchResults.find(
+                (p) => p.slug === transferFromPatient,
+            )?.wallet ?? 0,
+        [transferFromPatient, transferFromSearchResults],
+    );
+    const transferToBalance = useMemo(
+        () =>
+            transferToSearchResults.find((p) => p.slug === transferToPatient)
+                ?.wallet ?? 0,
+        [transferToPatient, transferToSearchResults],
+    );
 
     const submitTransfer = () => {
         if (transferProcessing) return;
-
         setTransferError(null);
         setTransferFieldErrors({});
-
         if (!transferFromPatient || !transferToPatient) {
             setTransferError(
                 'Please select both source and destination patients.',
@@ -560,7 +560,6 @@ export default function WalletHistoryIndex({
             });
             return;
         }
-
         if (transferFromPatient === transferToPatient) {
             setTransferError(
                 'Source and destination patients must be different.',
@@ -570,7 +569,6 @@ export default function WalletHistoryIndex({
             });
             return;
         }
-
         setTransferProcessing(true);
         router.post(
             WalletHistory.transfer.url(team),
@@ -600,12 +598,40 @@ export default function WalletHistoryIndex({
         setForm(emptyForm());
         setPatientSearchQuery('');
         setPatientSearchResults([]);
-        setWalletPatientSearchQuery('');
-        setWalletPatientSearchResults([]);
+        setWalletPatientSearchQueries({});
+        setWalletPatientSearchResults({});
+        setWalletPatientSearchOpen({});
+        setWalletPatientSearchLoading({});
         setError(null);
         setFieldErrors({});
+        setPaymentMethodErrors([]);
         setOpen(true);
     };
+
+    function updatePayment(index: number, patch: Partial<PaymentRow>) {
+        setForm((current) => ({
+            ...current,
+            payments: current.payments.map((row, rowIndex) =>
+                rowIndex === index ? { ...row, ...patch } : row,
+            ),
+        }));
+    }
+
+    function addPayment() {
+        setForm((current) => ({
+            ...current,
+            payments: [...current.payments, emptyPayment()],
+        }));
+    }
+
+    function removePayment(index: number) {
+        setForm((current) => ({
+            ...current,
+            payments: current.payments.filter(
+                (_, rowIndex) => rowIndex !== index,
+            ),
+        }));
+    }
 
     const submit = (event?: React.FormEvent) => {
         event?.preventDefault();
@@ -613,23 +639,70 @@ export default function WalletHistoryIndex({
 
         setError(null);
         setFieldErrors({});
+        setPaymentMethodErrors([]);
+
+        if (!form.patient_id) {
+            setError('Select a patient.');
+            setFieldErrors({ patient_id: 'Select a patient.' });
+            return;
+        }
 
         const payload = {
             patient_id: form.patient_id,
-            method_id: form.method_id,
-            credit: isWalletMethod ? '0' : form.credit || '0',
-            debit: isWalletMethod ? form.debit : '0',
-            discount_amount: form.discount_amount || '0',
-            coupon_id: form.coupon_id || null,
-            coupon_discount_amount: form.coupon_discount_amount || '0',
-            wallet_patient_id: form.wallet_patient_id || null,
+            payments: form.payments.map((row) => ({
+                method_id: row.method_id,
+                amount: row.amount === '' ? 0 : row.amount,
+                discount_percentage:
+                    row.discount_percentage === ''
+                        ? 0
+                        : row.discount_percentage,
+                discount_amount:
+                    row.discount_amount === '' ? 0 : row.discount_amount,
+                coupon_id: row.coupon_id === '' ? null : row.coupon_id,
+                coupon_discount_amount:
+                    row.coupon_discount_amount === ''
+                        ? 0
+                        : row.coupon_discount_amount,
+                wallet_debit: row.wallet_debit === '' ? 0 : row.wallet_debit,
+                wallet_patient_id:
+                    row.wallet_patient_id === '' ? null : row.wallet_patient_id,
+            })),
         };
 
         const options = {
             preserveScroll: true,
             onError: (errors: Record<string, string>) => {
                 setFieldErrors(errors);
-                setError(Object.values(errors)[0] ?? 'Something went wrong.');
+                const methodErrorKeys = Object.keys(errors).filter((key) =>
+                    key.includes('method_id'),
+                );
+                if (methodErrorKeys.length > 0) {
+                    const errorRows = methodErrorKeys
+                        .map((key) => {
+                            const match = key.match(
+                                /payments\.(\d+)\.method_id/,
+                            );
+                            return match ? Number(match[1]) : -1;
+                        })
+                        .filter((row) => row >= 0);
+                    if (errorRows.length > 0)
+                        setPaymentMethodErrors([...new Set(errorRows)]);
+                }
+                const nonMethodErrors = Object.fromEntries(
+                    Object.entries(errors).filter(
+                        ([key]) => !key.includes('method_id'),
+                    ),
+                );
+                if (Object.keys(nonMethodErrors).length > 0) {
+                    setError(
+                        Object.values(nonMethodErrors)[0] ??
+                            'Something went wrong.',
+                    );
+                } else if (methodErrorKeys.length > 0) {
+                    setError(
+                        'Please select a payment method for the highlighted rows.',
+                    );
+                }
             },
             onSuccess: () => setOpen(false),
             onFinish: () => setProcessing(false),
@@ -638,12 +711,32 @@ export default function WalletHistoryIndex({
         setProcessing(true);
 
         if (editing) {
+            // Edit keeps legacy single-row behavior (first row).
+            const first = form.payments[0] ?? emptyPayment();
+            const name = methodName(first);
             router.patch(
                 WalletHistory.update.url({
                     current_team: team,
                     wallet_history: editing.id,
                 }),
-                payload,
+                {
+                    patient_id: form.patient_id,
+                    method_id: first.method_id,
+                    credit:
+                        name === 'Wallet'
+                            ? '0'
+                            : (name === 'Discount'
+                                  ? first.discount_amount
+                                  : name === 'Mercy Fund' ||
+                                      name === 'Infant Formula'
+                                    ? first.coupon_discount_amount
+                                    : first.amount) || '0',
+                    debit: name === 'Wallet' ? first.wallet_debit || '0' : '0',
+                    discount_amount: first.discount_amount || '0',
+                    coupon_id: first.coupon_id || null,
+                    coupon_discount_amount: first.coupon_discount_amount || '0',
+                    wallet_patient_id: first.wallet_patient_id || null,
+                },
                 options,
             );
         } else {
@@ -1027,7 +1120,7 @@ export default function WalletHistoryIndex({
                     if (!isOpen) setOpen(false);
                 }}
             >
-                <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+                <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
                     <SheetHeader>
                         <SheetTitle>
                             {editing
@@ -1145,356 +1238,673 @@ export default function WalletHistoryIndex({
                             <InputError message={fieldErrors.patient_id} />
                         </div>
 
-                        <div className="border-t pt-4">
-                            {/* Method selection */}
-                            <div className="space-y-2">
-                                <Label htmlFor="wallet-method">
-                                    Method{' '}
-                                    <span className="text-destructive">*</span>
-                                </Label>
-                                <SelectNative
-                                    id="wallet-method"
-                                    value={form.method_id}
-                                    onChange={(event) =>
-                                        setForm({
-                                            ...emptyForm(),
-                                            patient_id: form.patient_id,
-                                            method_id: event.target.value,
-                                        })
-                                    }
-                                >
-                                    <option value="">Select method</option>
-                                    {methods.map((method) => (
-                                        <option
-                                            key={method.id}
-                                            value={String(method.id)}
-                                        >
-                                            {method.name}
-                                        </option>
-                                    ))}
-                                </SelectNative>
-                                <InputError message={fieldErrors.method_id} />
+                        <div className="space-y-3 border-t pt-4">
+                            <div>
+                                <Label>Payment methods</Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Add one or more methods for this
+                                    transaction.
+                                </p>
                             </div>
-                        </div>
 
-                        {/* Amount input for non-special methods */}
-                        {!isSpecialMethod && form.method_id && (
-                            <div className="space-y-2">
-                                <Label htmlFor="wallet-deposit-amount">
-                                    Deposit amount{' '}
-                                    <span className="text-destructive">*</span>
-                                </Label>
-                                <Input
-                                    id="wallet-deposit-amount"
-                                    type="number"
-                                    min="0.01"
-                                    step="1"
-                                    required
-                                    value={form.credit}
-                                    onChange={(event) =>
-                                        setForm({
-                                            ...form,
-                                            credit: event.target.value,
-                                        })
-                                    }
-                                />
-                                <InputError
-                                    message={
-                                        fieldErrors.credit ?? fieldErrors.amount
-                                    }
-                                />
-                            </div>
-                        )}
-
-                        {/* Wallet method - debit */}
-                        {isWalletMethod && (
-                            <div className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="wallet-withdrawal-amount">
-                                        Withdrawal amount{' '}
-                                        <span className="text-destructive">
-                                            *
-                                        </span>
-                                    </Label>
-                                    <Input
-                                        id="wallet-withdrawal-amount"
-                                        type="number"
-                                        min="0.01"
-                                        step="1"
-                                        required
-                                        value={form.debit}
-                                        onChange={(event) =>
-                                            setForm({
-                                                ...form,
-                                                debit: event.target.value,
-                                            })
-                                        }
-                                    />
-                                    <InputError
-                                        message={
-                                            fieldErrors.debit ??
-                                            fieldErrors.amount
-                                        }
-                                    />
-                                </div>
-                                {/* Wallet patient selection (optional - who to debit from) */}
-                                <div
-                                    className="space-y-2"
-                                    ref={(el) => {
-                                        walletPatientSearchContainerRef.current =
-                                            el;
-                                    }}
-                                >
-                                    <Label htmlFor="wallet-debit-patient">
-                                        Debit from patient
-                                        <span className="ml-1 font-normal text-muted-foreground">
-                                            (default: {form.patient_id})
-                                        </span>
-                                    </Label>
-                                    <div className="relative">
-                                        {form.wallet_patient_id ? (
-                                            <div className="flex items-center gap-2">
-                                                <Input
-                                                    id="wallet-debit-patient"
-                                                    value={getWalletPatientLabel(
-                                                        form.wallet_patient_id,
-                                                    )}
-                                                    readOnly
-                                                    className="flex-1 bg-muted/50"
-                                                />
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="icon"
-                                                    className="shrink-0"
-                                                    aria-label="Clear debit patient"
-                                                    onClick={() => {
-                                                        setForm({
-                                                            ...form,
-                                                            wallet_patient_id:
-                                                                '',
-                                                        });
-                                                        setWalletPatientSearchQuery(
-                                                            '',
-                                                        );
-                                                        setWalletPatientSearchResults(
-                                                            [],
-                                                        );
-                                                    }}
-                                                >
-                                                    <X className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                        ) : (
-                                            <Input
-                                                id="wallet-debit-patient"
-                                                ref={(el) => {
-                                                    walletPatientSearchInputRef.current =
-                                                        el;
-                                                }}
-                                                placeholder="Search patient to debit..."
-                                                value={walletPatientSearchQuery}
-                                                onClick={() => {
-                                                    setWalletPatientSearchOpen(
-                                                        true,
-                                                    );
-                                                }}
-                                                onChange={(event) => {
-                                                    const value =
-                                                        event.target.value;
-                                                    setForm({
-                                                        ...form,
-                                                        wallet_patient_id: '',
-                                                    });
-                                                    setWalletPatientSearchQuery(
-                                                        value,
-                                                    );
-                                                    searchWalletPatients(value);
-                                                    setWalletPatientSearchOpen(
-                                                        true,
-                                                    );
-                                                }}
-                                            />
-                                        )}
-                                        {walletPatientSearchOpen &&
-                                            !form.wallet_patient_id && (
-                                                <div className="absolute right-0 left-0 z-50 mt-1 max-h-60 overflow-auto rounded-md border bg-popover shadow-lg">
-                                                    {walletPatientSearchLoading && (
-                                                        <div className="px-3 py-2 text-xs text-muted-foreground">
-                                                            Searching…
-                                                        </div>
-                                                    )}
-                                                    {!walletPatientSearchLoading &&
-                                                        walletPatientSearchResults.length ===
-                                                            0 &&
-                                                        walletPatientSearchQuery?.trim() && (
-                                                            <div className="px-3 py-2 text-xs text-muted-foreground">
-                                                                No patients
-                                                                found.
-                                                            </div>
-                                                        )}
-                                                    {walletPatientSearchResults.map(
-                                                        (patient) => (
-                                                            <button
-                                                                key={
-                                                                    patient.slug
+                            <div className="overflow-visible rounded-lg border">
+                                <Table overflow="overflow-visible">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="w-[58%] px-3 text-sm">
+                                                Payment Method
+                                            </TableHead>
+                                            <TableHead className="w-[34%] px-3 text-sm">
+                                                Amount
+                                            </TableHead>
+                                            <TableHead className="w-10 px-2" />
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {form.payments.map((row, index) => {
+                                            const name = methodName(row);
+                                            return (
+                                                <TableRow key={index}>
+                                                    <TableCell className="px-3 py-3 align-top whitespace-normal">
+                                                        <div className="space-y-2">
+                                                            <Label
+                                                                htmlFor={`wallet-method-${index}`}
+                                                                className="sr-only"
+                                                            >
+                                                                Payment method{' '}
+                                                                {index + 1}
+                                                            </Label>
+                                                            <SelectNative
+                                                                id={`wallet-method-${index}`}
+                                                                value={
+                                                                    row.method_id
                                                                 }
-                                                                type="button"
-                                                                className="w-full px-3 py-2 text-left text-sm hover:bg-accent"
-                                                                onClick={() => {
-                                                                    setForm({
-                                                                        ...form,
-                                                                        wallet_patient_id:
-                                                                            patient.slug,
-                                                                    });
-                                                                    setWalletPatientSearchQuery(
-                                                                        '',
+                                                                className={
+                                                                    paymentMethodErrors.includes(
+                                                                        index,
+                                                                    )
+                                                                        ? 'border-destructive'
+                                                                        : ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) => {
+                                                                    const newMethodId =
+                                                                        event
+                                                                            .target
+                                                                            .value;
+                                                                    const newName =
+                                                                        methodsById.get(
+                                                                            Number(
+                                                                                newMethodId,
+                                                                            ),
+                                                                        ) ?? '';
+                                                                    updatePayment(
+                                                                        index,
+                                                                        {
+                                                                            method_id:
+                                                                                newMethodId,
+                                                                            discount_percentage:
+                                                                                '0',
+                                                                            discount_amount:
+                                                                                '',
+                                                                            coupon_id:
+                                                                                '',
+                                                                            coupon_discount_amount:
+                                                                                '',
+                                                                            wallet_debit:
+                                                                                '',
+                                                                            wallet_patient_id:
+                                                                                newName ===
+                                                                                'Wallet'
+                                                                                    ? row.wallet_patient_id
+                                                                                    : '',
+                                                                        },
                                                                     );
-                                                                    setWalletPatientSearchOpen(
-                                                                        false,
+                                                                    setPaymentMethodErrors(
+                                                                        (
+                                                                            current,
+                                                                        ) =>
+                                                                            current.filter(
+                                                                                (
+                                                                                    i,
+                                                                                ) =>
+                                                                                    i !==
+                                                                                    index,
+                                                                            ),
                                                                     );
                                                                 }}
                                                             >
-                                                                {patient.label}
-                                                            </button>
-                                                        ),
-                                                    )}
-                                                </div>
-                                            )}
-                                    </div>
-                                    {form.wallet_patient_id && (
-                                        <p className="text-sm text-muted-foreground">
-                                            Wallet balance:{' '}
-                                            <span className="font-medium text-foreground">
-                                                ₦
-                                                {walletPatientBalance.toLocaleString()}
-                                            </span>
-                                        </p>
-                                    )}
-                                    <InputError
-                                        message={fieldErrors.wallet_patient_id}
-                                    />
-                                </div>
-                            </div>
-                        )}
+                                                                <option value="">
+                                                                    Select
+                                                                    method...
+                                                                </option>
+                                                                {methods.map(
+                                                                    (
+                                                                        method,
+                                                                    ) => (
+                                                                        <option
+                                                                            key={
+                                                                                method.id
+                                                                            }
+                                                                            value={String(
+                                                                                method.id,
+                                                                            )}
+                                                                        >
+                                                                            {
+                                                                                method.name
+                                                                            }
+                                                                        </option>
+                                                                    ),
+                                                                )}
+                                                            </SelectNative>
+                                                            <InputError
+                                                                message={
+                                                                    fieldErrors[
+                                                                        `payments.${index}.method_id`
+                                                                    ] ??
+                                                                    (paymentMethodErrors.includes(
+                                                                        index,
+                                                                    )
+                                                                        ? 'Please select a payment method.'
+                                                                        : undefined)
+                                                                }
+                                                            />
 
-                        {/* Discount method */}
-                        {methodName === 'Discount' && (
-                            <div className="space-y-2">
-                                <Label htmlFor="wallet-discount-amount">
-                                    Discount amount
-                                </Label>
-                                <Input
-                                    id="wallet-discount-amount"
-                                    type="number"
-                                    min="0.01"
-                                    step="1"
-                                    value={form.discount_amount}
-                                    onChange={(event) =>
-                                        setForm({
-                                            ...form,
-                                            discount_amount: event.target.value,
-                                            credit: event.target.value,
-                                        })
-                                    }
-                                />
-                                <InputError
-                                    message={fieldErrors.discount_amount}
-                                />
-                            </div>
-                        )}
+                                                            {name ===
+                                                                'Wallet' && (
+                                                                <div
+                                                                    className="space-y-2"
+                                                                    ref={(
+                                                                        el,
+                                                                    ) => {
+                                                                        walletPatientSearchContainerRefs.current[
+                                                                            index
+                                                                        ] = el;
+                                                                    }}
+                                                                >
+                                                                    <Label>
+                                                                        Debit
+                                                                        from
+                                                                        patient
+                                                                        <span className="ml-1 font-normal text-muted-foreground">
+                                                                            (optional,
+                                                                            defaults
+                                                                            to
+                                                                            selected
+                                                                            patient)
+                                                                        </span>
+                                                                    </Label>
+                                                                    <div className="relative">
+                                                                        {row.wallet_patient_id ? (
+                                                                            <div className="flex items-center gap-2">
+                                                                                <Input
+                                                                                    value={getWalletPatientLabel(
+                                                                                        index,
+                                                                                        row.wallet_patient_id,
+                                                                                    )}
+                                                                                    readOnly
+                                                                                    className="flex-1 bg-muted/50"
+                                                                                />
+                                                                                <Button
+                                                                                    type="button"
+                                                                                    variant="outline"
+                                                                                    size="icon"
+                                                                                    className="shrink-0"
+                                                                                    aria-label="Clear debit patient"
+                                                                                    onClick={() => {
+                                                                                        updatePayment(
+                                                                                            index,
+                                                                                            {
+                                                                                                wallet_patient_id:
+                                                                                                    '',
+                                                                                            },
+                                                                                        );
+                                                                                        setWalletPatientSearchQueries(
+                                                                                            (
+                                                                                                prev,
+                                                                                            ) => ({
+                                                                                                ...prev,
+                                                                                                [index]:
+                                                                                                    '',
+                                                                                            }),
+                                                                                        );
+                                                                                        setWalletPatientSearchResults(
+                                                                                            (
+                                                                                                prev,
+                                                                                            ) => ({
+                                                                                                ...prev,
+                                                                                                [index]:
+                                                                                                    [],
+                                                                                            }),
+                                                                                        );
+                                                                                    }}
+                                                                                >
+                                                                                    <X className="h-4 w-4" />
+                                                                                </Button>
+                                                                            </div>
+                                                                        ) : (
+                                                                            <Input
+                                                                                ref={(
+                                                                                    el,
+                                                                                ) => {
+                                                                                    walletPatientSearchInputRefs.current[
+                                                                                        index
+                                                                                    ] =
+                                                                                        el;
+                                                                                }}
+                                                                                placeholder="Search patient to debit..."
+                                                                                value={
+                                                                                    walletPatientSearchQueries[
+                                                                                        index
+                                                                                    ] ??
+                                                                                    ''
+                                                                                }
+                                                                                onClick={() =>
+                                                                                    setWalletPatientSearchOpen(
+                                                                                        (
+                                                                                            prev,
+                                                                                        ) => ({
+                                                                                            ...prev,
+                                                                                            [index]: true,
+                                                                                        }),
+                                                                                    )
+                                                                                }
+                                                                                onChange={(
+                                                                                    event,
+                                                                                ) => {
+                                                                                    const value =
+                                                                                        event
+                                                                                            .target
+                                                                                            .value;
+                                                                                    updatePayment(
+                                                                                        index,
+                                                                                        {
+                                                                                            wallet_patient_id:
+                                                                                                '',
+                                                                                        },
+                                                                                    );
+                                                                                    setWalletPatientSearchQueries(
+                                                                                        (
+                                                                                            prev,
+                                                                                        ) => ({
+                                                                                            ...prev,
+                                                                                            [index]:
+                                                                                                value,
+                                                                                        }),
+                                                                                    );
+                                                                                    searchWalletPatients(
+                                                                                        index,
+                                                                                        value,
+                                                                                    );
+                                                                                    setWalletPatientSearchOpen(
+                                                                                        (
+                                                                                            prev,
+                                                                                        ) => ({
+                                                                                            ...prev,
+                                                                                            [index]: true,
+                                                                                        }),
+                                                                                    );
+                                                                                }}
+                                                                            />
+                                                                        )}
+                                                                        {walletPatientSearchOpen[
+                                                                            index
+                                                                        ] &&
+                                                                            !row.wallet_patient_id && (
+                                                                                <div className="absolute right-0 left-0 z-50 mt-1 max-h-60 overflow-auto rounded-md border bg-popover shadow-lg">
+                                                                                    {walletPatientSearchLoading[
+                                                                                        index
+                                                                                    ] && (
+                                                                                        <div className="px-3 py-2 text-xs text-muted-foreground">
+                                                                                            Searching…
+                                                                                        </div>
+                                                                                    )}
+                                                                                    {!walletPatientSearchLoading[
+                                                                                        index
+                                                                                    ] &&
+                                                                                        (
+                                                                                            walletPatientSearchResults[
+                                                                                                index
+                                                                                            ] ??
+                                                                                            []
+                                                                                        )
+                                                                                            .length ===
+                                                                                            0 &&
+                                                                                        walletPatientSearchQueries[
+                                                                                            index
+                                                                                        ]?.trim() && (
+                                                                                            <div className="px-3 py-2 text-xs text-muted-foreground">
+                                                                                                No
+                                                                                                patients
+                                                                                                found.
+                                                                                            </div>
+                                                                                        )}
+                                                                                    {(
+                                                                                        walletPatientSearchResults[
+                                                                                            index
+                                                                                        ] ??
+                                                                                        []
+                                                                                    ).map(
+                                                                                        (
+                                                                                            patient,
+                                                                                        ) => (
+                                                                                            <button
+                                                                                                key={
+                                                                                                    patient.slug
+                                                                                                }
+                                                                                                type="button"
+                                                                                                className="w-full px-3 py-2 text-left text-sm hover:bg-accent"
+                                                                                                onClick={() => {
+                                                                                                    updatePayment(
+                                                                                                        index,
+                                                                                                        {
+                                                                                                            wallet_patient_id:
+                                                                                                                patient.slug,
+                                                                                                        },
+                                                                                                    );
+                                                                                                    setWalletPatientSearchQueries(
+                                                                                                        (
+                                                                                                            prev,
+                                                                                                        ) => ({
+                                                                                                            ...prev,
+                                                                                                            [index]:
+                                                                                                                '',
+                                                                                                        }),
+                                                                                                    );
+                                                                                                    setWalletPatientSearchOpen(
+                                                                                                        (
+                                                                                                            prev,
+                                                                                                        ) => ({
+                                                                                                            ...prev,
+                                                                                                            [index]: false,
+                                                                                                        }),
+                                                                                                    );
+                                                                                                }}
+                                                                                            >
+                                                                                                {
+                                                                                                    patient.label
+                                                                                                }
+                                                                                            </button>
+                                                                                        ),
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
+                                                                    </div>
+                                                                    <InputError
+                                                                        message={
+                                                                            fieldErrors[
+                                                                                `payments.${index}.wallet_patient_id`
+                                                                            ]
+                                                                        }
+                                                                    />
+                                                                    {row.wallet_patient_id && (
+                                                                        <p className="text-xs text-muted-foreground">
+                                                                            Wallet
+                                                                            balance:{' '}
+                                                                            <span className="font-medium text-foreground">
+                                                                                ₦
+                                                                                {(
+                                                                                    (
+                                                                                        walletPatientSearchResults[
+                                                                                            index
+                                                                                        ] ??
+                                                                                        []
+                                                                                    ).find(
+                                                                                        (
+                                                                                            p,
+                                                                                        ) =>
+                                                                                            p.slug ===
+                                                                                            row.wallet_patient_id,
+                                                                                    )
+                                                                                        ?.wallet ??
+                                                                                    0
+                                                                                ).toLocaleString()}
+                                                                            </span>
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                            )}
 
-                        {/* Mercy Fund / Infant Formula */}
-                        {(methodName === 'Mercy Fund' ||
-                            methodName === 'Infant Formula') && (
-                            <div className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="wallet-coupon">
-                                        Coupon
-                                    </Label>
-                                    <SelectNative
-                                        id="wallet-coupon"
-                                        value={form.coupon_id}
-                                        onChange={(event) => {
-                                            const selectedCoupon = coupons.find(
-                                                (c) =>
-                                                    String(c.id) ===
-                                                        event.target.value &&
-                                                    c.patientId ===
-                                                        form.patient_id,
+                                                            {(name ===
+                                                                'Mercy Fund' ||
+                                                                name ===
+                                                                    'Infant Formula') && (
+                                                                <div className="space-y-2">
+                                                                    <Label>
+                                                                        Coupon
+                                                                    </Label>
+                                                                    <SelectNative
+                                                                        value={
+                                                                            row.coupon_id
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) => {
+                                                                            const selectedCoupon =
+                                                                                coupons.find(
+                                                                                    (
+                                                                                        c,
+                                                                                    ) =>
+                                                                                        String(
+                                                                                            c.id,
+                                                                                        ) ===
+                                                                                            event
+                                                                                                .target
+                                                                                                .value &&
+                                                                                        c.patientId ===
+                                                                                            form.patient_id,
+                                                                                );
+                                                                            updatePayment(
+                                                                                index,
+                                                                                {
+                                                                                    coupon_id:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                    coupon_discount_amount:
+                                                                                        selectedCoupon
+                                                                                            ? String(
+                                                                                                  selectedCoupon.value,
+                                                                                              )
+                                                                                            : row.coupon_discount_amount,
+                                                                                },
+                                                                            );
+                                                                        }}
+                                                                    >
+                                                                        <option value="">
+                                                                            Select
+                                                                            coupon...
+                                                                        </option>
+                                                                        {coupons
+                                                                            .filter(
+                                                                                (
+                                                                                    c,
+                                                                                ) =>
+                                                                                    c.patientId ===
+                                                                                        form.patient_id &&
+                                                                                    (name ===
+                                                                                    'Mercy Fund'
+                                                                                        ? c.fundType ===
+                                                                                          'mercy_fund'
+                                                                                        : c.fundType ===
+                                                                                          'infant_formula'),
+                                                                            )
+                                                                            .map(
+                                                                                (
+                                                                                    coupon,
+                                                                                ) => (
+                                                                                    <option
+                                                                                        key={
+                                                                                            coupon.id
+                                                                                        }
+                                                                                        value={String(
+                                                                                            coupon.id,
+                                                                                        )}
+                                                                                    >
+                                                                                        {
+                                                                                            coupon.code
+                                                                                        }{' '}
+                                                                                        -{' '}
+                                                                                        {coupon.type ===
+                                                                                        'percentage'
+                                                                                            ? `${coupon.value}%`
+                                                                                            : `₦ ${coupon.value}`}{' '}
+                                                                                        (Balance:
+                                                                                        ₦{' '}
+                                                                                        {
+                                                                                            coupon.balance
+                                                                                        }
+                                                                                        )
+                                                                                    </option>
+                                                                                ),
+                                                                            )}
+                                                                    </SelectNative>
+                                                                    <InputError
+                                                                        message={
+                                                                            fieldErrors[
+                                                                                `payments.${index}.coupon_id`
+                                                                            ]
+                                                                        }
+                                                                    />
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3 align-top whitespace-normal">
+                                                        {name === 'Wallet' ? (
+                                                            <Input
+                                                                type="number"
+                                                                min="0.01"
+                                                                step="1"
+                                                                value={
+                                                                    row.wallet_debit
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    updatePayment(
+                                                                        index,
+                                                                        {
+                                                                            wallet_debit:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                placeholder="Withdrawal"
+                                                            />
+                                                        ) : name ===
+                                                          'Discount' ? (
+                                                            <Input
+                                                                type="number"
+                                                                min="0.01"
+                                                                step="1"
+                                                                value={
+                                                                    row.discount_amount
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    updatePayment(
+                                                                        index,
+                                                                        {
+                                                                            discount_amount:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                placeholder="Discount"
+                                                            />
+                                                        ) : name ===
+                                                              'Mercy Fund' ||
+                                                          name ===
+                                                              'Infant Formula' ? (
+                                                            <Input
+                                                                type="number"
+                                                                min="0.01"
+                                                                step="1"
+                                                                value={
+                                                                    row.coupon_discount_amount
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    updatePayment(
+                                                                        index,
+                                                                        {
+                                                                            coupon_discount_amount:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                placeholder="Amount"
+                                                            />
+                                                        ) : row.method_id ? (
+                                                            <Input
+                                                                type="number"
+                                                                min="0.01"
+                                                                step="1"
+                                                                value={
+                                                                    row.amount
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    updatePayment(
+                                                                        index,
+                                                                        {
+                                                                            amount: event
+                                                                                .target
+                                                                                .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                placeholder="Amount"
+                                                            />
+                                                        ) : (
+                                                            <div className="pt-2 text-sm text-muted-foreground">
+                                                                —
+                                                            </div>
+                                                        )}
+                                                        <InputError
+                                                            message={
+                                                                fieldErrors[
+                                                                    `payments.${index}.amount`
+                                                                ] ??
+                                                                fieldErrors[
+                                                                    `payments.${index}.discount_amount`
+                                                                ] ??
+                                                                fieldErrors[
+                                                                    `payments.${index}.coupon_discount_amount`
+                                                                ] ??
+                                                                fieldErrors[
+                                                                    `payments.${index}.wallet_debit`
+                                                                ]
+                                                            }
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3 align-top whitespace-normal">
+                                                        {form.payments.length >
+                                                            1 && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                className="size-8 p-0 hover:bg-destructive/10 hover:text-destructive"
+                                                                aria-label={`Remove payment method ${index + 1}`}
+                                                                onClick={() =>
+                                                                    removePayment(
+                                                                        index,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <X className="size-4" />
+                                                            </Button>
+                                                        )}
+                                                    </TableCell>
+                                                </TableRow>
                                             );
-                                            setForm({
-                                                ...form,
-                                                coupon_id: event.target.value,
-                                                coupon_discount_amount:
-                                                    selectedCoupon
-                                                        ? String(
-                                                              selectedCoupon.value,
-                                                          )
-                                                        : form.coupon_discount_amount,
-                                            });
-                                        }}
-                                    >
-                                        <option value="">
-                                            Select coupon...
-                                        </option>
-                                        {coupons
-                                            .filter(
-                                                (c) =>
-                                                    c.patientId ===
-                                                        form.patient_id &&
-                                                    (methodName === 'Mercy Fund'
-                                                        ? c.fundType ===
-                                                          'mercy_fund'
-                                                        : c.fundType ===
-                                                          'infant_formula'),
-                                            )
-                                            .map((coupon) => (
-                                                <option
-                                                    key={coupon.id}
-                                                    value={String(coupon.id)}
+                                        })}
+                                        {form.payments.length === 0 && (
+                                            <TableRow>
+                                                <TableCell
+                                                    colSpan={3}
+                                                    className="py-8 text-center text-sm text-muted-foreground"
                                                 >
-                                                    {coupon.code} -{' '}
-                                                    {coupon.type ===
-                                                    'percentage'
-                                                        ? `${coupon.value}%`
-                                                        : `₦ ${coupon.value}`}{' '}
-                                                    (Balance: ₦ {coupon.balance}
-                                                    )
-                                                </option>
-                                            ))}
-                                    </SelectNative>
-                                    <InputError
-                                        message={fieldErrors.coupon_id}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="wallet-coupon-amount">
-                                        Amount
-                                    </Label>
-                                    <Input
-                                        id="wallet-coupon-amount"
-                                        type="number"
-                                        min="0.01"
-                                        step="1"
-                                        value={form.coupon_discount_amount}
-                                        onChange={(event) =>
-                                            setForm({
-                                                ...form,
-                                                coupon_discount_amount:
-                                                    event.target.value,
-                                                credit: event.target.value,
-                                            })
-                                        }
-                                    />
-                                    <InputError
-                                        message={
-                                            fieldErrors.coupon_discount_amount
-                                        }
-                                    />
-                                </div>
+                                                    No payment methods added.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
                             </div>
-                        )}
+
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="gap-1.5 text-xs"
+                                onClick={addPayment}
+                            >
+                                <Plus className="size-3.5" />
+                                Add payment method
+                            </Button>
+
+                            <div className="flex items-center justify-between rounded-md border bg-muted/30 px-4 py-3">
+                                <span className="text-sm text-muted-foreground">
+                                    Total
+                                </span>
+                                <span className="text-sm font-semibold tabular-nums">
+                                    ₦{totalAmount.toLocaleString()}
+                                </span>
+                            </div>
+                        </div>
 
                         {error ? (
                             <AlertError
@@ -1525,114 +1935,6 @@ export default function WalletHistoryIndex({
                 </SheetContent>
             </Sheet>
 
-            {/* View receipt modal */}
-            {viewing && (
-                <div
-                    className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
-                    role="dialog"
-                    aria-modal="true"
-                >
-                    <div className="wallet-history-receipt w-full max-w-md space-y-3 rounded-lg bg-background p-6 shadow-xl">
-                        <div className="no-print flex items-center justify-between">
-                            <h2 className="text-lg font-semibold">
-                                Wallet transaction
-                            </h2>
-                            <Button
-                                variant="ghost"
-                                onClick={() => setViewing(null)}
-                            >
-                                Close
-                            </Button>
-                        </div>
-                        <header className="text-center">
-                            <h2 className="font-bold">
-                                {viewing.teamName ?? 'Facility'}
-                            </h2>
-                            {viewing.teamAddress && (
-                                <p className="text-xs">{viewing.teamAddress}</p>
-                            )}
-                            <p className="mt-2 font-semibold">
-                                WALLET HISTORY RECEIPT
-                            </p>
-                        </header>
-                        <div className="space-y-1 border-y py-2 text-sm">
-                            <p>
-                                <strong>Patient:</strong> {viewing.patientId} —{' '}
-                                {viewing.patientName}
-                            </p>
-                            <p>
-                                <strong>Date:</strong>{' '}
-                                {viewing.createdAt
-                                    ? new Date(
-                                          viewing.createdAt,
-                                      ).toLocaleString()
-                                    : '—'}
-                            </p>
-                            <p>
-                                <strong>Method:</strong>{' '}
-                                {viewing.methodName ?? '—'}
-                            </p>
-                        </div>
-                        {viewing.lines.length > 0 && (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b text-left">
-                                            <th className="py-1">Item</th>
-                                            <th className="py-1">Qty</th>
-                                            <th className="py-1 text-right">
-                                                Subtotal
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {viewing.lines.map(
-                                            (line, lineIndex) => (
-                                                <tr
-                                                    key={lineIndex}
-                                                    className="border-b"
-                                                >
-                                                    <td className="py-1">
-                                                        {line.name ?? '—'}
-                                                    </td>
-                                                    <td className="py-1">
-                                                        {line.quantity}
-                                                    </td>
-                                                    <td className="py-1 text-right">
-                                                        ₦
-                                                        {line.subtotal.toLocaleString()}
-                                                    </td>
-                                                </tr>
-                                            ),
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                        <div className="space-y-1 border-b pb-2 text-sm">
-                            {viewing.debit > 0 && (
-                                <p className="flex justify-between">
-                                    <span>Debit</span>
-                                    <strong>
-                                        ₦{viewing.debit.toLocaleString()}
-                                    </strong>
-                                </p>
-                            )}
-                            <p className="flex justify-between">
-                                <span>Balance after transaction</span>
-                                <strong>
-                                    ₦{viewing.patientWallet.toLocaleString()}
-                                </strong>
-                            </p>
-                        </div>
-                        <p className="text-sm">
-                            <strong>Recorded by:</strong>{' '}
-                            {viewing.userName ?? '—'}
-                        </p>
-                        <p className="text-center text-xs">** THANK YOU **</p>
-                    </div>
-                </div>
-            )}
             {/* Transfer wallet modal */}
             {transferOpen && (
                 <div

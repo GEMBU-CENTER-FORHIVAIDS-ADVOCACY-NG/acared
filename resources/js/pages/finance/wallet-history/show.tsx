@@ -33,8 +33,17 @@ type History = {
         unitPrice: number;
         subtotal: number;
     }[];
+    payments: {
+        id: number;
+        patientId: string;
+        methodName: string | null;
+        credit: number;
+        debit: number;
+    }[];
     credit: number;
     debit: number;
+    creditTotal: number;
+    debitTotal: number;
     balance: number;
     createdAt: string | null;
 };
@@ -125,10 +134,6 @@ export default function WalletHistoryShow({ history }: { history: History }) {
                                 : '—'}
                         </span>
                     </div>
-                    <div className="flex justify-between">
-                        <span className="font-bold">Method</span>
-                        <span>{history.methodName ?? '—'}</span>
-                    </div>
 
                     <div className="my-3 border-t border-dashed" />
 
@@ -167,12 +172,53 @@ export default function WalletHistoryShow({ history }: { history: History }) {
                         </Table>
                     )}
 
+                    {history.payments.length > 0 && (
+                        <>
+                            <div className="my-3 border-t border-dashed" />
+                            <div className="flex justify-between font-bold">
+                                <span>Payment method</span>
+                                <span>Amount</span>
+                            </div>
+                            {history.payments.map((payment) => (
+                                <div
+                                    key={payment.id}
+                                    className="flex justify-between gap-2"
+                                >
+                                    <span className="min-w-0 break-words">
+                                        {payment.methodName ?? '—'}
+                                        {payment.patientId !==
+                                        history.patientId
+                                            ? ` · ${payment.patientId}`
+                                            : ''}
+                                    </span>
+                                    <span className="shrink-0 tabular-nums">
+                                        ₦
+                                        {Math.abs(
+                                            payment.credit - payment.debit,
+                                        ).toLocaleString()}
+                                    </span>
+                                </div>
+                            ))}
+                        </>
+                    )}
+
                     <div className="my-3 border-t border-dashed" />
 
-                    {history.debit > 0 && (
+                    {history.creditTotal > 0 && (
+                        <div className="flex justify-between">
+                            <span>Credit</span>
+                            <strong>
+                                ₦{history.creditTotal.toLocaleString()}
+                            </strong>
+                        </div>
+                    )}
+
+                    {history.debitTotal > 0 && (
                         <div className="flex justify-between">
                             <span>Debit</span>
-                            <strong>₦{history.debit.toLocaleString()}</strong>
+                            <strong>
+                                ₦{history.debitTotal.toLocaleString()}
+                            </strong>
                         </div>
                     )}
 

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -30,6 +31,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read User|null $user
  * @property-read Method|null $method
  * @property-read Payment|null $payment
+ * @property-read Billing|null $billing
  * @property-read Collection<int, Line> $lines
  * @property-read Team|null $team
  */
@@ -76,6 +78,14 @@ class WalletHistory extends Model
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);
+    }
+
+    /**
+     * @return MorphOne<Billing, $this>
+     */
+    public function billing(): MorphOne
+    {
+        return $this->morphOne(Billing::class, 'billable');
     }
 
     /**

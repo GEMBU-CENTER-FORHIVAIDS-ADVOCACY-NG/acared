@@ -156,17 +156,32 @@ export default function BillingShow({
 
                     <div className="my-3 border-t border-dashed" />
 
-                    {billing.payments.map((payment) => (
-                        <div key={payment.id} className="flex justify-between">
+                    {billing.payments.length > 0 ? (
+                        billing.payments.map((payment) => (
+                            <div
+                                key={payment.id}
+                                className="flex justify-between"
+                            >
+                                <span className="rounded border px-2">
+                                    {payment.method ?? '—'}
+                                </span>
+                                <span>
+                                    {currencySymbol}
+                                    {paymentTotal(payment).toLocaleString()}
+                                </span>
+                            </div>
+                        ))
+                    ) : billing.method ? (
+                        <div className="flex justify-between">
                             <span className="rounded border px-2">
-                                {payment.method ?? '—'}
+                                {billing.method}
                             </span>
                             <span>
                                 {currencySymbol}
-                                {paymentTotal(payment).toLocaleString()}
+                                {billing.total.toLocaleString()}
                             </span>
                         </div>
-                    ))}
+                    ) : null}
 
                     <div className="my-3 border-t-2 border-double" />
 

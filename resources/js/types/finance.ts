@@ -158,6 +158,7 @@ export type BillingReceipt = {
     patientId: string;
     patientName: string | null;
     billableType: string | null;
+    method: string | null;
     total: number;
     status: string;
     createdAt: string | null;
