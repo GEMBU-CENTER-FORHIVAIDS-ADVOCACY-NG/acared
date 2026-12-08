@@ -689,9 +689,17 @@ export default function BillingIndex({
         );
     }
 
+    const isPaid = selected?.status === 'paid';
+
     function submit() {
         if (!selected) {
             setError('Select a bill to pay.');
+
+            return;
+        }
+
+        if (isPaid) {
+            setError('This billing is already fully paid.');
 
             return;
         }
@@ -1981,17 +1989,26 @@ export default function BillingIndex({
                                                 </TableBody>
                                             </Table>
                                         </div>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            className="w-full"
-                                            onClick={addPayment}
-                                        >
-                                            <Plus className="mr-1 size-3" />
-                                            Add Payment Method
-                                        </Button>
+                                        {!isPaid && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="w-full"
+                                                onClick={addPayment}
+                                            >
+                                                <Plus className="mr-1 size-3" />
+                                                Add Payment Method
+                                            </Button>
+                                        )}
                                     </div>
+
+                                    {isPaid ? (
+                                        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+                                            This billing is fully paid. No
+                                            further payment can be recorded.
+                                        </div>
+                                    ) : null}
 
                                     {error ? (
                                         <AlertError
@@ -2000,18 +2017,20 @@ export default function BillingIndex({
                                         />
                                     ) : null}
 
-                                    <div className="flex items-center gap-2">
-                                        <Button
-                                            type="button"
-                                            onClick={submit}
-                                            disabled={processing}
-                                            data-test="submit-payment"
-                                        >
-                                            {processing
-                                                ? 'Saving...'
-                                                : 'Record payment'}
-                                        </Button>
-                                    </div>
+                                    {!isPaid && (
+                                        <div className="flex items-center gap-2">
+                                            <Button
+                                                type="button"
+                                                onClick={submit}
+                                                disabled={processing}
+                                                data-test="submit-payment"
+                                            >
+                                                {processing
+                                                    ? 'Saving...'
+                                                    : 'Record payment'}
+                                            </Button>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 

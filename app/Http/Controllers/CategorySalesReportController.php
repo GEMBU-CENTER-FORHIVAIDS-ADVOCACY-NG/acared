@@ -57,10 +57,11 @@ class CategorySalesReportController extends Controller
      *
      * This method starts from payments (not lines) to ensure the category sales
      * subtotal equals the payment method subtotal. It allocates each payment's
-     * amount proportionally to the categories represented in the billing's lines.
+     * amount proportionally to the categories represented in the billable's lines.
      *
-     * Deposit payments (wallet credits without a billing) are also included,
-     * using their associated WalletHistory lines to determine the Deposit category.
+     * Wallet deposits are included both when they carry a WalletHistory billing
+     * (the current deposit flow) and when they are older payments without a
+     * billing, using their associated WalletHistory lines for the category.
      *
      * @param  array{from: string, to: string, perPage: int}  $filters
      * @return array<int, array{category: string, quantity: float, cost: float, price: float, amount: float}>
@@ -71,10 +72,21 @@ class CategorySalesReportController extends Controller
         // We rely on lines.paid to determine what was actually paid, not the billing status,
         // because some billable types (e.g., Patient for consultations/registrations) never
         // reach "paid" status but still have paid lines.
-        $billingRows = DB::table('payments')
-            ->whereBetween('payments.created_at', [$filters['from'].' 00:00:00', $filters['to'].' 23:59:59'])
-            ->join('billings', 'billings.id', '=', 'payments.billing_id')
-            ->where('billings.billable_type', '<>', WalletHistory::class)
+        // WalletHistory billings are included here because their lines are attached to the
+        // wallet history, so the billable join resolves the deposit category.
+        // Payments are pre-aggregated per billing so a billing paid in several instalments
+        // does not duplicate the line quantity, cost and price.
+        $billingRows = DB::table('billings')
+            ->joinSub(
+                DB::table('payments')
+                    ->whereBetween('payments.created_at', [$filters['from'].' 00:00:00', $filters['to'].' 23:59:59'])
+                    ->selectRaw('billing_id, SUM(amount + wallet + mercy_fund + infant_formula) as paid_amount')
+                    ->groupBy('billing_id'),
+                'paid_payments',
+                'paid_payments.billing_id',
+                '=',
+                'billings.id'
+            )
             ->join('lines', function (JoinClause $join): void {
                 $join->on('lines.lineable_id', '=', 'billings.billable_id')
                     ->on('lines.lineable_type', '=', DB::raw('billings.billable_type'));
@@ -88,7 +100,7 @@ class CategorySalesReportController extends Controller
                 SUM(lines.totalCost) as cost,
                 SUM(lines.unitPrice) as price,
                 SUM(
-                    (payments.amount + payments.wallet + payments.mercy_fund + payments.infant_formula)
+                    paid_payments.paid_amount
                     * lines.totalPrice
                     / NULLIF(
                         (
@@ -105,7 +117,8 @@ class CategorySalesReportController extends Controller
             ->groupBy('category_key')
             ->get();
 
-        // Get deposit payments (no billing_id) that have WalletHistory lines.
+        // Get older deposit payments (no billing_id) that have WalletHistory lines.
+        // Newer deposits carry a WalletHistory billing and are picked up above.
         // All deposit lines use lineable_type = WalletHistory::class.
         $depositRows = DB::table('payments')
             ->whereNull('billing_id')
