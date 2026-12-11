@@ -289,7 +289,9 @@ Route::prefix('{current_team}')
             Route::delete('inventory/stock/{inventory}', [InventoryController::class, 'destroy'])->name('inventory.stock.destroy');
 
             Route::get('purchase-orders', [PurchaseOrderController::class, 'index'])->name('purchase-orders.index');
+            Route::get('purchase-orders/create', [PurchaseOrderController::class, 'create'])->name('purchase-orders.create');
             Route::post('purchase-orders', [PurchaseOrderController::class, 'store'])->name('purchase-orders.store');
+            Route::get('purchase-orders/{purchaseOrder}/edit', [PurchaseOrderController::class, 'edit'])->name('purchase-orders.edit');
             Route::delete('purchase-orders/bulk', [PurchaseOrderController::class, 'bulkDestroy'])->name('purchase-orders.bulk.destroy');
             Route::patch('purchase-orders/{purchaseOrder}/approve', [PurchaseOrderController::class, 'approve'])->name('purchase-orders.approve');
             Route::post('purchase-orders/{purchaseOrder}/post-inventory', [PurchaseOrderController::class, 'postInventory'])->name('purchase-orders.post-inventory');

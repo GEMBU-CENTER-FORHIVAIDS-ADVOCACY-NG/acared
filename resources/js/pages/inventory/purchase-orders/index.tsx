@@ -1,20 +1,17 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     CheckCircle,
     Eye,
     MoreHorizontal,
     PackagePlus,
     Pencil,
-    Plus,
     Printer,
     Trash2,
-    X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import AlertError from '@/components/alert-error';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -71,15 +68,6 @@ type OrderItemData = {
     expires_at: string | null;
 };
 
-type FormItem = {
-    id: string;
-    inventory_id: string;
-    markup_id: string;
-    quantity: string;
-    unitCost: string;
-    unitPrice: string;
-};
-
 type PurchaseOrder = {
     id: number;
     slug: string;
@@ -96,27 +84,9 @@ type PurchaseOrder = {
     updatedAt: string | null;
 };
 
-type Vendor = {
-    id: number;
-    name: string;
-};
-
 type User = {
     id: number;
     name: string;
-};
-
-type Markup = {
-    id: number;
-    name: string;
-    value: number;
-};
-
-type InventoryOption = {
-    id: number;
-    label: string;
-    priceListName: string;
-    drugFormName: string;
 };
 
 type Paginator<T> = {
@@ -127,60 +97,26 @@ type Paginator<T> = {
     total: number;
 };
 
-function generateId() {
-    return Math.random().toString(36).slice(2, 9);
-}
-
-function createEmptyItem(): FormItem {
-    return {
-        id: generateId(),
-        inventory_id: '',
-        markup_id: '',
-        quantity: '',
-        unitCost: '',
-        unitPrice: '',
-    };
-}
-
 export default function PurchaseOrdersIndex({
     currencySymbol,
-    nextSlug,
     purchaseOrders,
-    vendors,
     users,
-    markups,
-    inventories,
     filters,
 }: {
     currencySymbol: string;
-    nextSlug: string;
     purchaseOrders: Paginator<PurchaseOrder>;
-    vendors: Vendor[];
     users: User[];
-    markups: Markup[];
-    inventories: InventoryOption[];
     filters: { q: string; perPage: number };
 }) {
     const { currentTeam } = usePage<{ currentTeam?: Team | null }>().props;
     const teamSlug = currentTeam?.slug ?? '';
     const [query, setQuery] = useState(filters.q);
-    const [slug, setSlug] = useState('');
-    const [vendorId, setVendorId] = useState('');
-    const [discount, setDiscount] = useState('0');
-    const [items, setItems] = useState<FormItem[]>([createEmptyItem()]);
-    const [editing, setEditing] = useState<PurchaseOrder | null>(null);
-    const [formOpen, setFormOpen] = useState(false);
     const [deleting, setDeleting] = useState<PurchaseOrder | null>(null);
     const [viewing, setViewing] = useState<PurchaseOrder | null>(null);
     const [printing, setPrinting] = useState<PurchaseOrder | null>(null);
     const [printOrder, setPrintOrder] = useState<PurchaseOrder | null>(null);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
-    const [formProcessing, setFormProcessing] = useState(false);
-    const [formError, setFormError] = useState<string | null>(null);
-    const [formFieldErrors, setFormFieldErrors] = useState<
-        Record<string, string>
-    >({});
     const [deleteProcessing, setDeleteProcessing] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [bulkDeleteProcessing, setBulkDeleteProcessing] = useState(false);
@@ -195,159 +131,6 @@ export default function PurchaseOrdersIndex({
     const [expiryDates, setExpiryDates] = useState<Record<number, string>>({});
     const { auth } = usePage<{ auth: { user: { id: number; name: string } } }>()
         .props;
-
-    // Calculate totals from items
-    const { subPrice, subCost } = useMemo(() => {
-        let sp = 0;
-        let sc = 0;
-        items.forEach((item) => {
-            const qty = parseFloat(item.quantity) || 0;
-            const price = parseFloat(item.unitPrice) || 0;
-            const cost = parseFloat(item.unitCost) || 0;
-            sp += qty * price;
-            sc += qty * cost;
-        });
-        return { subPrice: sp, subCost: sc };
-    }, [items]);
-
-    const total = useMemo(() => {
-        const disc = parseFloat(discount) || 0;
-        return Math.max(0, subCost - disc);
-    }, [subCost, discount]);
-
-    function openCreate() {
-        setEditing(null);
-        setSlug(nextSlug);
-        setVendorId('');
-        setDiscount('0');
-        setItems([createEmptyItem()]);
-        setFormError(null);
-        setFormFieldErrors({});
-        setFormOpen(true);
-    }
-
-    function openEdit(po: PurchaseOrder) {
-        setEditing(po);
-        setSlug(po.slug);
-        setVendorId(String(po.vendor?.id ?? ''));
-        setDiscount(String(po.discount));
-        const formItems: FormItem[] = po.items.map((item) => ({
-            id: String(item.id),
-            inventory_id: String(item.inventory_id),
-            markup_id: String(item.markup_id ?? ''),
-            quantity: String(item.quantity),
-            unitCost: String(item.unitCost),
-            unitPrice: String(item.unitPrice),
-        }));
-        setItems(formItems.length ? formItems : [createEmptyItem()]);
-        setFormError(null);
-        setFormFieldErrors({});
-        setFormOpen(true);
-    }
-
-    function addItem() {
-        setItems([...items, createEmptyItem()]);
-    }
-
-    function removeItem(id: string) {
-        setItems(items.filter((item) => item.id !== id));
-    }
-
-    function updateItem(id: string, field: keyof FormItem, value: string) {
-        setItems(
-            items.map((item) => {
-                if (item.id !== id) return item;
-
-                const updated = { ...item, [field]: value };
-
-                // Auto-calculate unitPrice when markup changes
-                if (field === 'markup_id' || field === 'unitCost') {
-                    const markupId =
-                        parseInt(
-                            field === 'markup_id' ? value : item.markup_id,
-                        ) || 0;
-                    const cost =
-                        parseFloat(
-                            field === 'unitCost' ? value : item.unitCost,
-                        ) || 0;
-                    const markup = markups.find((m) => m.id === markupId);
-                    if (markup && cost > 0) {
-                        updated.unitPrice = String(
-                            cost + (cost * markup.value) / 100,
-                        );
-                    }
-                }
-
-                return updated;
-            }),
-        );
-    }
-
-    function submit() {
-        setFormProcessing(true);
-        setFormError(null);
-        setFormFieldErrors({});
-
-        // Filter out empty items
-        const validItems = items
-            .filter((item) => item.inventory_id && item.quantity)
-            .map((item) => ({
-                inventory_id: parseInt(item.inventory_id),
-                markup_id: parseInt(item.markup_id),
-                quantity: parseFloat(item.quantity),
-                unitPrice: parseFloat(item.unitPrice) || 0,
-                unitCost: parseFloat(item.unitCost) || 0,
-            }));
-
-        // Validate that all items have a markup selected
-        const missingMarkup = validItems.find((item) => !item.markup_id);
-        if (missingMarkup) {
-            setFormError('Please select a markup for all order items.');
-            setFormFieldErrors({
-                items: 'Select a markup for every order item.',
-            });
-            setFormProcessing(false);
-            return;
-        }
-
-        const payload = {
-            slug,
-            vendor_id: Number(vendorId),
-            discount: parseFloat(discount) || 0,
-            status: editing ? editing.status : 'pending',
-            items: validItems,
-        };
-
-        const options = {
-            preserveScroll: true,
-            onSuccess: () => setFormOpen(false),
-            onError: (errors: Record<string, string>) => {
-                setFormFieldErrors(errors);
-                setFormError(
-                    Object.values(errors)[0] ??
-                        'Unable to save purchase order.',
-                );
-            },
-            onFinish: () => setFormProcessing(false),
-        };
-
-        if (editing) {
-            router.patch(
-                purchaseOrderRoutes.update.url({
-                    current_team: teamSlug,
-                    purchaseOrder: editing.id,
-                }),
-                payload,
-                options,
-            );
-        } else {
-            router.post(
-                purchaseOrderRoutes.store.url(teamSlug),
-                payload,
-                options,
-            );
-        }
-    }
 
     function destroy() {
         if (!deleting || deleteProcessing) return;
@@ -530,7 +313,11 @@ export default function PurchaseOrdersIndex({
                         title="Purchase Orders"
                         description="Manage purchase orders from vendors."
                     />
-                    <Button onClick={openCreate}>Create purchase order</Button>
+                    <Button asChild>
+                        <Link href={purchaseOrderRoutes.create.url(teamSlug)}>
+                            Create purchase order
+                        </Link>
+                    </Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <form
@@ -755,7 +542,16 @@ export default function PurchaseOrdersIndex({
                                                         'pending' ? (
                                                             <DropdownMenuItem
                                                                 onClick={() =>
-                                                                    openEdit(po)
+                                                                    router.visit(
+                                                                        purchaseOrderRoutes.edit.url(
+                                                                            {
+                                                                                current_team:
+                                                                                    teamSlug,
+                                                                                purchaseOrder:
+                                                                                    po.id,
+                                                                            },
+                                                                        ),
+                                                                    )
                                                                 }
                                                             >
                                                                 <Pencil className="mr-2 h-4 w-4" />
@@ -803,332 +599,6 @@ export default function PurchaseOrdersIndex({
                     onPerPageChange={changePerPage}
                 />
             </div>
-
-            {/* Create/Edit Sheet */}
-            <Sheet open={formOpen} onOpenChange={setFormOpen}>
-                <SheetContent className="w-full overflow-y-auto sm:max-w-5xl">
-                    <SheetHeader>
-                        <SheetTitle>
-                            {editing
-                                ? 'Edit purchase order'
-                                : 'Create purchase order'}
-                        </SheetTitle>
-                        <SheetDescription>
-                            {editing
-                                ? 'Update the purchase order details and items.'
-                                : 'Add a new purchase order with items from a vendor.'}
-                        </SheetDescription>
-                    </SheetHeader>
-                    <div className="flex flex-col gap-4 px-4 py-5">
-                        {/* Vendor */}
-                        <div className="space-y-2">
-                            <Label htmlFor="po-vendor">Vendor</Label>
-                            <Select
-                                value={vendorId}
-                                onValueChange={setVendorId}
-                            >
-                                <SelectTrigger
-                                    id="po-vendor"
-                                    aria-invalid={!!formFieldErrors.vendor_id}
-                                >
-                                    <SelectValue placeholder="Select a vendor" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {vendors.map((v) => (
-                                        <SelectItem
-                                            key={v.id}
-                                            value={String(v.id)}
-                                        >
-                                            {v.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <InputError message={formFieldErrors.vendor_id} />
-                        </div>
-
-                        {/* Items Table */}
-                        <div className="space-y-2">
-                            <Label>Items</Label>
-                            <div className="overflow-hidden rounded-lg border">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead className="w-12">
-                                                #
-                                            </TableHead>
-                                            <TableHead className="min-w-[280px]">
-                                                Item
-                                            </TableHead>
-                                            <TableHead className="min-w-[160px]">
-                                                Markup{' '}
-                                                <span className="text-destructive">
-                                                    *
-                                                </span>
-                                            </TableHead>
-                                            <TableHead className="w-20 text-right">
-                                                Qty
-                                            </TableHead>
-                                            <TableHead className="w-28 text-right">
-                                                Unit Cost
-                                            </TableHead>
-                                            <TableHead className="w-28 text-right">
-                                                Unit Price
-                                            </TableHead>
-                                            <TableHead className="w-12"></TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {items.map((item, index) => (
-                                            <TableRow key={item.id}>
-                                                <TableCell className="text-muted-foreground">
-                                                    {index + 1}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Select
-                                                        value={
-                                                            item.inventory_id
-                                                        }
-                                                        onValueChange={(
-                                                            value,
-                                                        ) =>
-                                                            updateItem(
-                                                                item.id,
-                                                                'inventory_id',
-                                                                value,
-                                                            )
-                                                        }
-                                                    >
-                                                        <SelectTrigger
-                                                            className="h-8 w-full"
-                                                            aria-label={`Inventory item ${index + 1}`}
-                                                        >
-                                                            <SelectValue placeholder="Select item" />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            {inventories.map(
-                                                                (inv) => (
-                                                                    <SelectItem
-                                                                        key={
-                                                                            inv.id
-                                                                        }
-                                                                        value={String(
-                                                                            inv.id,
-                                                                        )}
-                                                                    >
-                                                                        {
-                                                                            inv.label
-                                                                        }
-                                                                    </SelectItem>
-                                                                ),
-                                                            )}
-                                                        </SelectContent>
-                                                    </Select>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Select
-                                                        required
-                                                        value={item.markup_id}
-                                                        onValueChange={(
-                                                            value,
-                                                        ) =>
-                                                            updateItem(
-                                                                item.id,
-                                                                'markup_id',
-                                                                value,
-                                                            )
-                                                        }
-                                                    >
-                                                        <SelectTrigger
-                                                            className="h-8 w-full"
-                                                            aria-label={`Markup for item ${index + 1}`}
-                                                            aria-invalid={
-                                                                !!formFieldErrors.items
-                                                            }
-                                                        >
-                                                            <SelectValue placeholder="Markup" />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            {markups.map(
-                                                                (m) => (
-                                                                    <SelectItem
-                                                                        key={
-                                                                            m.id
-                                                                        }
-                                                                        value={String(
-                                                                            m.id,
-                                                                        )}
-                                                                    >
-                                                                        {m.name}{' '}
-                                                                        (
-                                                                        {
-                                                                            m.value
-                                                                        }
-                                                                        %)
-                                                                    </SelectItem>
-                                                                ),
-                                                            )}
-                                                        </SelectContent>
-                                                    </Select>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Input
-                                                        id={`po-quantity-${index}`}
-                                                        type="number"
-                                                        min="1"
-                                                        aria-label={`Quantity for item ${index + 1}`}
-                                                        value={item.quantity}
-                                                        onChange={(e) =>
-                                                            updateItem(
-                                                                item.id,
-                                                                'quantity',
-                                                                e.target.value,
-                                                            )
-                                                        }
-                                                        className="h-8 w-full text-right"
-                                                    />
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Input
-                                                        id={`po-unit-cost-${index}`}
-                                                        type="number"
-                                                        min="0"
-                                                        step="0.01"
-                                                        aria-label={`Unit cost for item ${index + 1}`}
-                                                        value={item.unitCost}
-                                                        onChange={(e) =>
-                                                            updateItem(
-                                                                item.id,
-                                                                'unitCost',
-                                                                e.target.value,
-                                                            )
-                                                        }
-                                                        className="h-8 w-full text-right"
-                                                    />
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Input
-                                                        id={`po-unit-price-${index}`}
-                                                        type="number"
-                                                        min="0"
-                                                        step="0.01"
-                                                        aria-label={`Unit price for item ${index + 1}`}
-                                                        value={item.unitPrice}
-                                                        onChange={(e) =>
-                                                            updateItem(
-                                                                item.id,
-                                                                'unitPrice',
-                                                                e.target.value,
-                                                            )
-                                                        }
-                                                        className="h-8 w-full text-right"
-                                                    />
-                                                </TableCell>
-                                                <TableCell>
-                                                    {items.length > 1 && (
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            aria-label={`Remove item ${index + 1}`}
-                                                            onClick={() =>
-                                                                removeItem(
-                                                                    item.id,
-                                                                )
-                                                            }
-                                                            className="h-8 w-8 p-0"
-                                                        >
-                                                            <X className="h-4 w-4" />
-                                                        </Button>
-                                                    )}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                            <InputError message={formFieldErrors.items} />
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={addItem}
-                                className="w-full"
-                            >
-                                <Plus className="mr-1 h-4 w-4" /> Add item
-                            </Button>
-                        </div>
-
-                        {/* Summary */}
-                        <div className="space-y-2 rounded-lg border p-3">
-                            <div className="flex justify-between text-sm">
-                                <span className="text-muted-foreground">
-                                    Subtotal (Cost)
-                                </span>
-                                <span className="font-medium">
-                                    {formatCurrency(subCost)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                                <span className="text-muted-foreground">
-                                    Subtotal (Price)
-                                </span>
-                                <span className="font-medium">
-                                    {formatCurrency(subPrice)}
-                                </span>
-                            </div>
-                            <div className="flex items-center justify-between gap-2 text-sm">
-                                <Label
-                                    htmlFor="po-discount"
-                                    className="text-muted-foreground"
-                                >
-                                    Discount
-                                </Label>
-                                <Input
-                                    id="po-discount"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={discount}
-                                    onChange={(e) =>
-                                        setDiscount(e.target.value)
-                                    }
-                                    className="h-8 w-24 text-right"
-                                />
-                            </div>
-                            <div className="flex justify-between border-t pt-2 font-semibold">
-                                <span>Total</span>
-                                <span>{formatCurrency(total)}</span>
-                            </div>
-                        </div>
-
-                        <InputError message={formFieldErrors.discount} />
-                        {formError ? (
-                            <AlertError
-                                errors={[formError]}
-                                title="Unable to save purchase order"
-                            />
-                        ) : null}
-                    </div>
-                    <SheetFooter className="flex flex-row items-center gap-2">
-                        <Button
-                            variant="outline"
-                            disabled={formProcessing}
-                            onClick={() => setFormOpen(false)}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            disabled={formProcessing || !vendorId}
-                            onClick={submit}
-                        >
-                            {formProcessing
-                                ? 'Saving...'
-                                : 'Save purchase order'}
-                        </Button>
-                    </SheetFooter>
-                </SheetContent>
-            </Sheet>
 
             {/* View Dialog */}
             <Dialog

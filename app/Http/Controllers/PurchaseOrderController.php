@@ -66,32 +66,67 @@ class PurchaseOrderController extends Controller
                 'updatedAt' => $po->updated_at?->toIso8601String(),
             ]);
 
-        $vendors = Vendor::query()->orderBy('name')->get();
         $users = User::query()->orderBy('name')->get();
-        $markups = Markup::query()->orderBy('name')->get();
-        $inventories = Inventory::query()
-            ->with(['priceList', 'drugForm'])
-            ->orderBy('id')
-            ->get()
-            ->map(fn (Inventory $inv) => [
-                'id' => $inv->id,
-                'label' => ($inv->priceList?->name ?? '').' '.($inv->drugForm?->name ?? ''),
-                'priceListName' => $inv->priceList?->name ?? '',
-                'drugFormName' => $inv->drugForm?->name ?? '',
-            ]);
-
-        $nextSlug = self::generateNextSlug();
 
         return Inertia::render('inventory/purchase-orders/index', [
             'currencySymbol' => DashboardCurrency::symbol(),
-            'nextSlug' => $nextSlug,
             'purchaseOrders' => $purchaseOrders,
-            'vendors' => $vendors,
             'users' => $users,
-            'markups' => $markups,
-            'inventories' => $inventories,
             'filters' => ['q' => $search, 'perPage' => $perPage],
         ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        return Inertia::render('inventory/purchase-orders/create', $this->formProps());
+    }
+
+    public function edit(Request $request, string $current_team, PurchaseOrder $purchaseOrder): Response
+    {
+        $purchaseOrder->load(['items.inventory.priceList', 'items.inventory.drugForm']);
+
+        return Inertia::render('inventory/purchase-orders/edit', [
+            ...$this->formProps(),
+            'purchaseOrder' => [
+                'id' => $purchaseOrder->id,
+                'slug' => $purchaseOrder->slug,
+                'vendor_id' => $purchaseOrder->vendor_id,
+                'discount' => $purchaseOrder->discount,
+                'status' => $purchaseOrder->status,
+                'items' => $purchaseOrder->items->map(fn ($item) => [
+                    'id' => $item->id,
+                    'inventory_id' => $item->inventory_id,
+                    'markup_id' => $item->markup_id,
+                    'quantity' => $item->quantity,
+                    'unitPrice' => $item->unitPrice,
+                    'unitCost' => $item->unitCost,
+                ]),
+            ],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formProps(): array
+    {
+        return [
+            'currencySymbol' => DashboardCurrency::symbol(),
+            'nextSlug' => self::generateNextSlug(),
+            'vendors' => Vendor::query()->orderBy('name')->get(),
+            'markups' => Markup::query()->orderBy('name')->get(),
+            'inventories' => Inventory::query()
+                ->with(['priceList', 'drugForm'])
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Inventory $inv) => [
+                    'id' => $inv->id,
+                    'label' => ($inv->priceList?->name ?? '').' '.($inv->drugForm?->name ?? ''),
+                    'priceListName' => $inv->priceList?->name ?? '',
+                    'drugFormName' => $inv->drugForm?->name ?? '',
+                    'priceListPrice' => $inv->priceList?->price !== null ? (float) $inv->priceList->price : null,
+                ]),
+        ];
     }
 
     public function store(Request $request): RedirectResponse

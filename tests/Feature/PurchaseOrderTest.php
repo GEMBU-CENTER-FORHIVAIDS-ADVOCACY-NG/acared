@@ -2,9 +2,12 @@
 
 use App\Models\Inventory;
 use App\Models\Markup;
+use App\Models\OrderItem;
+use App\Models\PriceList;
 use App\Models\PurchaseOrder;
 use App\Models\User;
 use App\Models\Vendor;
+use Inertia\Testing\AssertableInertia as Assert;
 
 function purchaseOrderTeamUrl(User $user): string
 {
@@ -96,4 +99,72 @@ test('updating a purchase order recomputes totals and uses the authenticated use
 
     expect((float) $item->totalPrice)->toBe(2000.0)
         ->and((float) $item->totalCost)->toBe(800.0);
+});
+
+test('create page renders the dedicated purchase order form with price list prices', function () {
+    $user = User::factory()->create();
+    $teamId = $user->currentTeam->getKey();
+    $priceList = PriceList::factory()->create([
+        'team_id' => $teamId,
+        'price' => 1500.25,
+    ]);
+    $inventory = Inventory::factory()->create([
+        'team_id' => $teamId,
+        'price_list_id' => $priceList->getKey(),
+    ]);
+
+    $this->actingAs($user)
+        ->get(purchaseOrderTeamUrl($user).'/create')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('inventory/purchase-orders/create')
+            ->has('vendors')
+            ->has('markups')
+            ->has('nextSlug')
+            ->has('inventories', 1)
+            ->where('inventories.0.id', $inventory->getKey())
+            ->where('inventories.0.priceListPrice', 1500.25)
+        );
+});
+
+test('edit page renders the purchase order form with its items', function () {
+    $user = User::factory()->create();
+    $teamId = $user->currentTeam->getKey();
+    $order = PurchaseOrder::create([
+        'team_id' => $teamId,
+        'slug' => 'PUR-EXISTING-00002',
+        'vendor_id' => Vendor::factory()->create(['team_id' => $teamId])->getKey(),
+        'user_id' => $user->getKey(),
+        'subPrice' => 2000,
+        'subCost' => 800,
+        'discount' => 50,
+        'total' => 750,
+        'status' => 'pending',
+    ]);
+    $inventory = Inventory::factory()->create(['team_id' => $teamId]);
+    $markup = Markup::factory()->create(['team_id' => $teamId]);
+    OrderItem::create([
+        'team_id' => $teamId,
+        'purchase_order_id' => $order->getKey(),
+        'inventory_id' => $inventory->getKey(),
+        'markup_id' => $markup->getKey(),
+        'quantity' => 2,
+        'unitPrice' => 1000,
+        'unitCost' => 400,
+        'totalPrice' => 2000,
+        'totalCost' => 800,
+    ]);
+
+    $this->actingAs($user)
+        ->get(purchaseOrderTeamUrl($user).'/'.$order->getKey().'/edit')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('inventory/purchase-orders/edit')
+            ->where('purchaseOrder.id', $order->getKey())
+            ->where('purchaseOrder.slug', 'PUR-EXISTING-00002')
+            ->where('purchaseOrder.vendor_id', $order->vendor_id)
+            ->has('purchaseOrder.items', 1)
+            ->where('purchaseOrder.items.0.inventory_id', $inventory->getKey())
+            ->where('purchaseOrder.items.0.markup_id', $markup->getKey())
+        );
 });
