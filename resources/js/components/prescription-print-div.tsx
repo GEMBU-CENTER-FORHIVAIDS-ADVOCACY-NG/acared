@@ -9,6 +9,9 @@ interface PrescriptionPrintLine {
 
 interface PrescriptionPrintDivProps {
     hospitalName: string;
+    // Printable width of the selected paper in mm, used to preview the
+    // sheet at its real width. Null falls back to the width of A4 portrait.
+    paperWidthMm?: number | null;
     prescription: {
         id: number;
         patientSlug: string;
@@ -21,6 +24,7 @@ interface PrescriptionPrintDivProps {
 
 export default function PrescriptionPrintDiv({
     hospitalName,
+    paperWidthMm,
     prescription,
 }: PrescriptionPrintDivProps) {
     const prescriptionDate = prescription.createdAt
@@ -39,7 +43,7 @@ export default function PrescriptionPrintDiv({
                 zIndex: 99999,
                 backgroundColor: 'white',
                 overflow: 'auto',
-                padding: '60px 24px 24px',
+                padding: '76px 24px 24px',
                 boxSizing: 'border-box',
                 fontFamily:
                     '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
@@ -49,7 +53,8 @@ export default function PrescriptionPrintDiv({
                 id="prescription-print-div"
                 style={{
                     width: '100%',
-                    maxWidth: '210mm',
+                    maxWidth:
+                        paperWidthMm != null ? `${paperWidthMm}mm` : '210mm',
                     margin: '0 auto',
                 }}
             >
@@ -76,7 +81,7 @@ export default function PrescriptionPrintDiv({
                         <tr>
                             <td
                                 style={{
-                                    width: '150px',
+                                    width: '22%',
                                     fontWeight: 'bold',
                                     padding: '4px 0',
                                 }}
@@ -88,7 +93,9 @@ export default function PrescriptionPrintDiv({
                             </td>
                         </tr>
                         <tr>
-                            <td style={{ fontWeight: 'bold', padding: '4px 0' }}>
+                            <td
+                                style={{ fontWeight: 'bold', padding: '4px 0' }}
+                            >
                                 Patient Name:
                             </td>
                             <td style={{ padding: '4px 0' }}>
@@ -96,13 +103,19 @@ export default function PrescriptionPrintDiv({
                             </td>
                         </tr>
                         <tr>
-                            <td style={{ fontWeight: 'bold', padding: '4px 0' }}>
+                            <td
+                                style={{ fontWeight: 'bold', padding: '4px 0' }}
+                            >
                                 Date:
                             </td>
-                            <td style={{ padding: '4px 0' }}>{prescriptionDate}</td>
+                            <td style={{ padding: '4px 0' }}>
+                                {prescriptionDate}
+                            </td>
                         </tr>
                         <tr>
-                            <td style={{ fontWeight: 'bold', padding: '4px 0' }}>
+                            <td
+                                style={{ fontWeight: 'bold', padding: '4px 0' }}
+                            >
                                 Doctor:
                             </td>
                             <td style={{ padding: '4px 0' }}>

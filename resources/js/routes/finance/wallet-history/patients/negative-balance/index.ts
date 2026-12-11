@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\WalletHistoryController::search
-* @see app/Http/Controllers/WalletHistoryController.php:134
+* @see app/Http/Controllers/WalletHistoryController.php:135
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/patients/negative-balance/search'
 */
@@ -17,7 +17,7 @@ search.definition = {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::search
-* @see app/Http/Controllers/WalletHistoryController.php:134
+* @see app/Http/Controllers/WalletHistoryController.php:135
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/patients/negative-balance/search'
 */
@@ -49,7 +49,7 @@ search.url = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::search
-* @see app/Http/Controllers/WalletHistoryController.php:134
+* @see app/Http/Controllers/WalletHistoryController.php:135
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/patients/negative-balance/search'
 */
@@ -60,7 +60,7 @@ search.get = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::search
-* @see app/Http/Controllers/WalletHistoryController.php:134
+* @see app/Http/Controllers/WalletHistoryController.php:135
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/patients/negative-balance/search'
 */
@@ -71,7 +71,7 @@ search.head = (args?: { current_team?: string | number } | [current_team: string
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::search
-* @see app/Http/Controllers/WalletHistoryController.php:134
+* @see app/Http/Controllers/WalletHistoryController.php:135
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/patients/negative-balance/search'
 */
@@ -82,7 +82,7 @@ const searchForm = (args?: { current_team?: string | number } | [current_team: s
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::search
-* @see app/Http/Controllers/WalletHistoryController.php:134
+* @see app/Http/Controllers/WalletHistoryController.php:135
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/patients/negative-balance/search'
 */
@@ -93,7 +93,7 @@ searchForm.get = (args?: { current_team?: string | number } | [current_team: str
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::search
-* @see app/Http/Controllers/WalletHistoryController.php:134
+* @see app/Http/Controllers/WalletHistoryController.php:135
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/patients/negative-balance/search'
 */

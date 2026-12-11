@@ -3,7 +3,7 @@ import patients from './patients'
 import bulk from './bulk'
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:267
+* @see app/Http/Controllers/BillingController.php:284
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -19,7 +19,7 @@ newMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:267
+* @see app/Http/Controllers/BillingController.php:284
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -51,7 +51,7 @@ newMethod.url = (args?: { current_team?: string | number } | [current_team: stri
 
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:267
+* @see app/Http/Controllers/BillingController.php:284
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -62,7 +62,7 @@ newMethod.post = (args?: { current_team?: string | number } | [current_team: str
 
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:267
+* @see app/Http/Controllers/BillingController.php:284
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -73,7 +73,7 @@ const newMethodForm = (args?: { current_team?: string | number } | [current_team
 
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:267
+* @see app/Http/Controllers/BillingController.php:284
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -86,7 +86,7 @@ newMethod.form = newMethodForm
 
 /**
 * @see \App\Http\Controllers\BillingController::index
-* @see app/Http/Controllers/BillingController.php:67
+* @see app/Http/Controllers/BillingController.php:68
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -102,7 +102,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::index
-* @see app/Http/Controllers/BillingController.php:67
+* @see app/Http/Controllers/BillingController.php:68
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -134,7 +134,7 @@ index.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\BillingController::index
-* @see app/Http/Controllers/BillingController.php:67
+* @see app/Http/Controllers/BillingController.php:68
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -145,7 +145,7 @@ index.get = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\BillingController::index
-* @see app/Http/Controllers/BillingController.php:67
+* @see app/Http/Controllers/BillingController.php:68
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -156,7 +156,7 @@ index.head = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\BillingController::index
-* @see app/Http/Controllers/BillingController.php:67
+* @see app/Http/Controllers/BillingController.php:68
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -167,7 +167,7 @@ const indexForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\BillingController::index
-* @see app/Http/Controllers/BillingController.php:67
+* @see app/Http/Controllers/BillingController.php:68
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -178,7 +178,7 @@ indexForm.get = (args?: { current_team?: string | number } | [current_team: stri
 
 /**
 * @see \App\Http\Controllers\BillingController::index
-* @see app/Http/Controllers/BillingController.php:67
+* @see app/Http/Controllers/BillingController.php:68
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -196,7 +196,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\BillingController::history
-* @see app/Http/Controllers/BillingController.php:214
+* @see app/Http/Controllers/BillingController.php:215
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/history'
 */
@@ -212,7 +212,7 @@ history.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::history
-* @see app/Http/Controllers/BillingController.php:214
+* @see app/Http/Controllers/BillingController.php:215
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/history'
 */
@@ -244,7 +244,7 @@ history.url = (args?: { current_team?: string | number } | [current_team: string
 
 /**
 * @see \App\Http\Controllers\BillingController::history
-* @see app/Http/Controllers/BillingController.php:214
+* @see app/Http/Controllers/BillingController.php:215
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/history'
 */
@@ -255,7 +255,7 @@ history.get = (args?: { current_team?: string | number } | [current_team: string
 
 /**
 * @see \App\Http\Controllers\BillingController::history
-* @see app/Http/Controllers/BillingController.php:214
+* @see app/Http/Controllers/BillingController.php:215
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/history'
 */
@@ -266,7 +266,7 @@ history.head = (args?: { current_team?: string | number } | [current_team: strin
 
 /**
 * @see \App\Http\Controllers\BillingController::history
-* @see app/Http/Controllers/BillingController.php:214
+* @see app/Http/Controllers/BillingController.php:215
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/history'
 */
@@ -277,7 +277,7 @@ const historyForm = (args?: { current_team?: string | number } | [current_team: 
 
 /**
 * @see \App\Http\Controllers\BillingController::history
-* @see app/Http/Controllers/BillingController.php:214
+* @see app/Http/Controllers/BillingController.php:215
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/history'
 */
@@ -288,7 +288,7 @@ historyForm.get = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\BillingController::history
-* @see app/Http/Controllers/BillingController.php:214
+* @see app/Http/Controllers/BillingController.php:215
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/history'
 */
@@ -306,7 +306,7 @@ history.form = historyForm
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:352
+* @see app/Http/Controllers/BillingController.php:369
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -322,7 +322,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:352
+* @see app/Http/Controllers/BillingController.php:369
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -354,7 +354,7 @@ store.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:352
+* @see app/Http/Controllers/BillingController.php:369
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -365,7 +365,7 @@ store.post = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:352
+* @see app/Http/Controllers/BillingController.php:369
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -376,7 +376,7 @@ const storeForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:352
+* @see app/Http/Controllers/BillingController.php:369
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -389,7 +389,7 @@ store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\BillingController::show
-* @see app/Http/Controllers/BillingController.php:254
+* @see app/Http/Controllers/BillingController.php:262
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -405,7 +405,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::show
-* @see app/Http/Controllers/BillingController.php:254
+* @see app/Http/Controllers/BillingController.php:262
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -438,7 +438,7 @@ show.url = (args: { current_team?: string | number, billing: number | { id: numb
 
 /**
 * @see \App\Http\Controllers\BillingController::show
-* @see app/Http/Controllers/BillingController.php:254
+* @see app/Http/Controllers/BillingController.php:262
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -449,7 +449,7 @@ show.get = (args: { current_team?: string | number, billing: number | { id: numb
 
 /**
 * @see \App\Http\Controllers\BillingController::show
-* @see app/Http/Controllers/BillingController.php:254
+* @see app/Http/Controllers/BillingController.php:262
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -460,7 +460,7 @@ show.head = (args: { current_team?: string | number, billing: number | { id: num
 
 /**
 * @see \App\Http\Controllers\BillingController::show
-* @see app/Http/Controllers/BillingController.php:254
+* @see app/Http/Controllers/BillingController.php:262
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -471,7 +471,7 @@ const showForm = (args: { current_team?: string | number, billing: number | { id
 
 /**
 * @see \App\Http\Controllers\BillingController::show
-* @see app/Http/Controllers/BillingController.php:254
+* @see app/Http/Controllers/BillingController.php:262
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -482,7 +482,7 @@ showForm.get = (args: { current_team?: string | number, billing: number | { id: 
 
 /**
 * @see \App\Http\Controllers\BillingController::show
-* @see app/Http/Controllers/BillingController.php:254
+* @see app/Http/Controllers/BillingController.php:262
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -500,7 +500,7 @@ show.form = showForm
 
 /**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:489
+* @see app/Http/Controllers/BillingController.php:506
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -516,7 +516,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:489
+* @see app/Http/Controllers/BillingController.php:506
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -549,7 +549,7 @@ destroy.url = (args: { current_team?: string | number, billing: number | { id: n
 
 /**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:489
+* @see app/Http/Controllers/BillingController.php:506
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -560,7 +560,7 @@ destroy.delete = (args: { current_team?: string | number, billing: number | { id
 
 /**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:489
+* @see app/Http/Controllers/BillingController.php:506
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -576,7 +576,7 @@ const destroyForm = (args: { current_team?: string | number, billing: number | {
 
 /**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:489
+* @see app/Http/Controllers/BillingController.php:506
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
