@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Lock, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Lock, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import PrescriptionController from '@/actions/App/Http/Controllers/Pharmacy/PrescriptionController';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -22,6 +22,11 @@ import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import type { Team } from '@/types';
 import {
+    PreviousPrescriptionsCard,
+    type PreviousPrescriptionsData,
+} from '@/pages/pharmacy/prescriptions/previous-prescriptions';
+import {
+    edit as editRoute,
     index as prescriptionsIndex,
     show as showRoute,
     update as updateRoute,
@@ -103,6 +108,8 @@ export default function PrescriptionEdit({
     prescription,
     isAdmitted,
     formOptions,
+    previousPrescriptions,
+    previousCount,
 }: {
     currencySymbol: string;
     prescription: Prescription;
@@ -111,6 +118,8 @@ export default function PrescriptionEdit({
         patients: { id: string; name: string }[];
         priceLists: PriceListOption[];
     };
+    previousPrescriptions?: PreviousPrescriptionsData;
+    previousCount?: number;
 }) {
     const { currentTeam } = usePage<{ currentTeam?: Team | null }>().props;
     const teamSlug = currentTeam?.slug ?? '';
@@ -205,23 +214,92 @@ export default function PrescriptionEdit({
         return sum + (Number(line.quantity) || 0) * price;
     }, 0);
 
-    const totalPaid = lines.reduce((sum, line) => {
-        if (!line.paid) {
-            return sum;
-        }
-        const price = priceById.get(Number(line.price_list_id))?.price ?? 0;
-        return sum + (Number(line.quantity) || 0) * price;
-    }, 0);
+    // Existing lines (already saved, id !== null) shown in the right rail;
+    // new lines (added this session) edited in the left form column.
+    const indexedLines = lines.map((line, index) => ({ line, index }));
+    const existingEntries = indexedLines.filter(
+        (entry) => entry.line.id !== null,
+    );
+    const newEntries = indexedLines.filter(
+        (entry) => entry.line.id === null,
+    );
+    const existingDrugIds = new Set(
+        existingEntries
+            .map((entry) => Number(entry.line.price_list_id))
+            .filter((id) => id > 0),
+    );
 
-    const totalNew = lines.reduce((sum, line) => {
-        if (line.paid) {
-            return sum;
-        }
-        const price = priceById.get(Number(line.price_list_id))?.price ?? 0;
-        return sum + (Number(line.quantity) || 0) * price;
-    }, 0);
+    const lineTotalFor = (line: LineForm): number =>
+        (Number(line.quantity) || 0) *
+        (priceById.get(Number(line.price_list_id))?.price ?? 0);
 
-    const lockedLineCount = lines.filter((line) => line.paid).length;
+    const existingTotal = existingEntries.reduce(
+        (sum, entry) => sum + lineTotalFor(entry.line),
+        0,
+    );
+    const newTotal = newEntries.reduce(
+        (sum, entry) => sum + lineTotalFor(entry.line),
+        0,
+    );
+
+    // Unpaid existing lines start expanded in the rail (they are editable);
+    // paid lines stay compact and read-only.
+    const [expandedExisting, setExpandedExisting] = useState<Set<number>>(
+        () =>
+            new Set(
+                prescription.lines.flatMap((line, index) =>
+                    line.paid ? [] : [index],
+                ),
+            ),
+    );
+
+    function toggleExistingExpanded(index: number) {
+        setExpandedExisting((current) => {
+            const next = new Set(current);
+            if (next.has(index)) {
+                next.delete(index);
+            } else {
+                next.add(index);
+            }
+            return next;
+        });
+    }
+
+    const editUrl = editRoute.url({
+        current_team: teamSlug,
+        prescription: prescription.id,
+    });
+
+    // Partial reload of the history card only: preserveState keeps the
+    // in-progress form (lines, patient search) untouched.
+    function changeHistoryPage(page: number) {
+        router.get(
+            editUrl,
+            {
+                history_page: page,
+                history_per_page: previousPrescriptions?.meta.perPage ?? 15,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['previousPrescriptions', 'previousCount'],
+            },
+        );
+    }
+
+    function changeHistoryPerPage(perPage: number) {
+        router.get(
+            editUrl,
+            { history_page: 1, history_per_page: perPage },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['previousPrescriptions', 'previousCount'],
+            },
+        );
+    }
 
     function updateLine(index: number, patch: Partial<LineForm>) {
         setLines((current) =>
@@ -263,6 +341,7 @@ export default function PrescriptionEdit({
     }
 
     function addLine() {
+        const nextIndex = lines.length;
         setLines((current) => [
             ...current,
             {
@@ -277,10 +356,26 @@ export default function PrescriptionEdit({
                 dispenseStatus: 'pending',
             },
         ]);
+        window.setTimeout(() => {
+            document
+                .querySelector(`[data-new-line-index="${nextIndex}"]`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 50);
     }
 
     function removeLine(index: number) {
         setLines((current) => current.filter((_, i) => i !== index));
+        setExpandedExisting((current) => {
+            const next = new Set<number>();
+            current.forEach((expandedIndex) => {
+                if (expandedIndex < index) {
+                    next.add(expandedIndex);
+                } else if (expandedIndex > index) {
+                    next.add(expandedIndex - 1);
+                }
+            });
+            return next;
+        });
     }
 
     function submit() {
@@ -482,34 +577,46 @@ export default function PrescriptionEdit({
                     </CardContent>
                 </Card>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Drugs</CardTitle>
-                        <CardDescription>
-                            Quantity is calculated from frequency × duration ×
-                            dosage.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        {lockedLineCount > 0 ? (
-                            <Alert>
-                                <Lock />
-                                <AlertTitle>Some drugs are locked</AlertTitle>
-                                <AlertDescription>
-                                    Paid drugs can no longer be changed. Add a
-                                    new drug to prescribe more medication.
-                                </AlertDescription>
-                            </Alert>
-                        ) : null}
+                {(previousCount ?? 0) > 0 && previousPrescriptions ? (
+                    <PreviousPrescriptionsCard
+                        data={previousPrescriptions}
+                        currencySymbol={currencySymbol}
+                        teamSlug={teamSlug}
+                        onPageChange={changeHistoryPage}
+                        onPerPageChange={changeHistoryPerPage}
+                    />
+                ) : null}
 
-                        {lines.length === 0 ? (
-                            <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                No drugs on this prescription. Use “Add drug” to
-                                add one.
-                            </div>
-                        ) : null}
+                <div
+                    className={cn(
+                        'grid items-start gap-6',
+                        existingEntries.length > 0 &&
+                            'xl:grid-cols-[7fr_3fr]',
+                    )}
+                >
+                    <Card className="min-w-0">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                New drugs
+                                <Badge variant="secondary">
+                                    {newEntries.length}
+                                </Badge>
+                            </CardTitle>
+                            <CardDescription>
+                                Drugs added in this edit. Quantity is
+                                calculated from frequency × duration × dosage.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {newEntries.length === 0 ? (
+                                <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                                    {lines.length === 0
+                                        ? 'No drugs yet. Use “Add drug” to add one.'
+                                        : 'No new drugs yet. Use “Add drug” to prescribe more medication.'}
+                                </div>
+                            ) : null}
 
-                        {lines.map((line, index) => {
+                        {newEntries.map(({ line, index }) => {
                             const price =
                                 priceById.get(Number(line.price_list_id))
                                     ?.price ?? 0;
@@ -598,105 +705,65 @@ export default function PrescriptionEdit({
                             return (
                                 <div
                                     key={line.id ?? `new-${index}`}
-                                    className={cn(
-                                        'space-y-4 rounded-lg border p-4',
-                                        locked && 'bg-muted/40',
-                                    )}
+                                    data-new-line-index={index}
+                                    className="space-y-4 rounded-lg border border-dashed border-primary/50 p-4"
                                 >
-                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                        <div className="flex-1 space-y-2">
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                                        <div className="min-w-0 flex-1 space-y-2">
                                             <div className="flex items-center gap-2">
                                                 <FieldLabel>Drug</FieldLabel>
-                                                {locked && line.paid ? (
-                                                    <Badge
-                                                        variant="outline"
-                                                        className="gap-1"
-                                                    >
-                                                        <Lock className="size-3" />
-                                                        Locked
-                                                    </Badge>
-                                                ) : null}
+                                                <Badge>New</Badge>
                                             </div>
-                                            {locked ? (
-                                                <p className="text-sm font-medium break-words">
-                                                    {drugName}
+                                            <SelectNative
+                                                aria-label={`Drug ${index + 1}`}
+                                                value={line.price_list_id}
+                                                onChange={(event) =>
+                                                    setLinePriceList(
+                                                        index,
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="">
+                                                    Select drug
+                                                </option>
+                                                {formOptions.priceLists.map(
+                                                    (option) => (
+                                                        <option
+                                                            key={option.id}
+                                                            value={option.id}
+                                                        >
+                                                            {option.name}
+                                                            {option.drugForm
+                                                                ? ` - ${option.drugForm}`
+                                                                : ''}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </SelectNative>
+                                            {line.id === null &&
+                                            line.price_list_id &&
+                                            existingDrugIds.has(
+                                                Number(line.price_list_id),
+                                            ) ? (
+                                                <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                                                    Already in existing drugs
+                                                    — check the list on the
+                                                    right.
                                                 </p>
-                                            ) : (
-                                                <SelectNative
-                                                    aria-label={`Drug ${index + 1}`}
-                                                    value={line.price_list_id}
-                                                    onChange={(event) =>
-                                                        setLinePriceList(
-                                                            index,
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                >
-                                                    <option value="">
-                                                        Select drug
-                                                    </option>
-                                                    {formOptions.priceLists.map(
-                                                        (option) => (
-                                                            <option
-                                                                key={option.id}
-                                                                value={
-                                                                    option.id
-                                                                }
-                                                            >
-                                                                {option.name}
-                                                                {option.drugForm
-                                                                    ? ` - ${option.drugForm}`
-                                                                    : ''}
-                                                            </option>
-                                                        ),
-                                                    )}
-                                                </SelectNative>
-                                            )}
+                                            ) : null}
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                                            <Badge
-                                                variant={
-                                                    line.paid
-                                                        ? 'default'
-                                                        : 'outline'
-                                                }
-                                            >
-                                                {line.paid ? 'Paid' : 'Unpaid'}
-                                            </Badge>
-                                            <Badge
-                                                variant={
-                                                    dispensed
-                                                        ? 'secondary'
-                                                        : 'outline'
-                                                }
-                                            >
-                                                {dispensed
-                                                    ? 'Dispensed'
-                                                    : 'Pending'}
-                                            </Badge>
-                                            <Button
-                                                type="button"
-                                                size="icon"
-                                                variant="ghost"
-                                                className="text-muted-foreground hover:text-destructive"
-                                                aria-label={`Remove drug ${index + 1}`}
-                                                disabled={
-                                                    !canEdit ||
-                                                    processing ||
-                                                    lines.length === 1 ||
-                                                    line.paid
-                                                }
-                                                onClick={() =>
-                                                    removeLine(index)
-                                                }
-                                            >
-                                                <Trash2 className="size-4" />
-                                            </Button>
+                                        <div className="shrink-0 space-y-1 sm:text-right">
+                                            <FieldLabel>Line total</FieldLabel>
+                                            <p className="text-base font-semibold tabular-nums">
+                                                {currencySymbol}{' '}
+                                                {lineTotal.toLocaleString()}
+                                            </p>
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+                                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                                         <div className="space-y-2">
                                             <FieldLabel>Frequency</FieldLabel>
                                             {locked ? (
@@ -738,7 +805,9 @@ export default function PrescriptionEdit({
                                         </div>
 
                                         <div className="space-y-2">
-                                            <FieldLabel>Duration</FieldLabel>
+                                            <FieldLabel>
+                                                Duration (days)
+                                            </FieldLabel>
                                             {locked ? (
                                                 <ReadOnlyValue>
                                                     {line.duration || '—'}
@@ -805,21 +874,21 @@ export default function PrescriptionEdit({
                                             )}
                                         </div>
 
-                                        <div className="space-y-2">
-                                            <FieldLabel>Line total</FieldLabel>
-                                            <ReadOnlyValue>
-                                                {currencySymbol}{' '}
-                                                {lineTotal.toLocaleString()}
-                                            </ReadOnlyValue>
-                                        </div>
                                     </div>
 
-                                    <div className="space-y-2">
-                                        <Label
-                                            htmlFor={`comment-${line.id ?? index}`}
-                                        >
-                                            Doctor&apos;s note
-                                        </Label>
+                                    <p className="text-xs text-muted-foreground">
+                                        Quantity = Frequency × Duration ×
+                                        Dosage — changing any of these
+                                        recalculates it.
+                                    </p>
+
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                        <div className="min-w-0 flex-1 space-y-2">
+                                            <Label
+                                                htmlFor={`comment-${line.id ?? index}`}
+                                            >
+                                                Doctor&apos;s note
+                                            </Label>
                                         {locked ? (
                                             <p className="text-sm text-muted-foreground">
                                                 {line.comment || '—'}
@@ -837,6 +906,25 @@ export default function PrescriptionEdit({
                                                 placeholder="Optional instructions for the pharmacist…"
                                             />
                                         )}
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="shrink-0 text-muted-foreground hover:text-destructive"
+                                            aria-label={`Remove new drug ${index + 1}`}
+                                            disabled={
+                                                !canEdit ||
+                                                processing ||
+                                                lines.length === 1
+                                            }
+                                            onClick={() =>
+                                                removeLine(index)
+                                            }
+                                        >
+                                            <Trash2 className="mr-1.5 size-4" />
+                                            Remove
+                                        </Button>
                                     </div>
                                 </div>
                             );
@@ -853,20 +941,20 @@ export default function PrescriptionEdit({
                             <div className="w-full max-w-xs space-y-2 rounded-lg border bg-muted/30 p-4 text-sm sm:order-2">
                                 <div className="flex items-center justify-between gap-4">
                                     <span className="text-muted-foreground">
-                                        Total paid
+                                        Existing drugs
                                     </span>
                                     <span className="font-medium">
                                         {currencySymbol}{' '}
-                                        {totalPaid.toLocaleString()}
+                                        {existingTotal.toLocaleString()}
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between gap-4">
                                     <span className="text-muted-foreground">
-                                        New lines
+                                        New drugs
                                     </span>
                                     <span className="font-medium">
                                         {currencySymbol}{' '}
-                                        {totalNew.toLocaleString()}
+                                        {newTotal.toLocaleString()}
                                     </span>
                                 </div>
                                 <Separator />
@@ -880,14 +968,6 @@ export default function PrescriptionEdit({
                             </div>
 
                             <div className="flex flex-col-reverse gap-2 sm:order-1 sm:flex-row sm:flex-wrap sm:items-center">
-                                <Button
-                                    variant="outline"
-                                    disabled={!canEdit || processing}
-                                    onClick={addLine}
-                                >
-                                    <Plus className="mr-2 size-4" />
-                                    Add drug
-                                </Button>
                                 <Button variant="outline" asChild>
                                     <Link
                                         href={showRoute.url({
@@ -906,10 +986,412 @@ export default function PrescriptionEdit({
                                         ? 'Saving…'
                                         : 'Save prescription'}
                                 </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={!canEdit || processing}
+                                    onClick={addLine}
+                                >
+                                    <Plus className="mr-2 size-4" />
+                                    Add drug
+                                </Button>
                             </div>
                         </div>
                     </CardFooter>
-                </Card>
+                    </Card>
+
+                    {existingEntries.length > 0 ? (
+                        <div className="min-w-0 xl:sticky xl:top-6">
+                            <Card>
+                                <CardHeader>
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <CardTitle className="flex items-center gap-2">
+                                                Existing drugs
+                                                <Badge variant="secondary">
+                                                    {existingEntries.length}
+                                                </Badge>
+                                            </CardTitle>
+                                            <CardDescription>
+                                                Paid drugs are locked and
+                                                cannot be changed. Unpaid
+                                                drugs can still be edited.
+                                            </CardDescription>
+                                        </div>
+                                        <p className="shrink-0 text-sm font-semibold">
+                                            {currencySymbol}{' '}
+                                            {existingTotal.toLocaleString()}
+                                        </p>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="space-y-2 xl:max-h-[calc(100vh-15rem)] xl:overflow-y-auto xl:pr-1">
+                                        {existingEntries.map(
+                                            ({ line, index }) => {
+                                                const selectedDrug =
+                                                    priceById.get(
+                                                        Number(
+                                                            line.price_list_id,
+                                                        ),
+                                                    );
+                                                const drugName = selectedDrug
+                                                    ? `${selectedDrug.name}${selectedDrug.drugForm ? ` - ${selectedDrug.drugForm}` : ''}`
+                                                    : 'Drug';
+                                                const lineTotal =
+                                                    lineTotalFor(line);
+                                                const locked =
+                                                    line.paid || !canEdit;
+                                                const dispensed =
+                                                    line.dispenseStatus ===
+                                                    'dispensed';
+                                                const schedule = `${frequencyLabel(line.frequency)} · ${line.duration || '—'} days · Dosage ${line.dosage || '—'} · Qty ${line.quantity}`;
+
+                                                if (locked) {
+                                                    return (
+                                                        <div
+                                                            key={
+                                                                line.id ??
+                                                                index
+                                                            }
+                                                            className="space-y-1 rounded-lg border bg-muted/40 p-3"
+                                                        >
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <p className="min-w-0 text-sm font-medium break-words">
+                                                                    {drugName}
+                                                                </p>
+                                                                <Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                                                            </div>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {schedule}
+                                                            </p>
+                                                            {line.comment ? (
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    Note:{' '}
+                                                                    {
+                                                                        line.comment
+                                                                    }
+                                                                </p>
+                                                            ) : null}
+                                                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                                                <Badge
+                                                                    variant={
+                                                                        line.paid
+                                                                            ? 'default'
+                                                                            : 'outline'
+                                                                    }
+                                                                    className="capitalize"
+                                                                >
+                                                                    {line.paid
+                                                                        ? 'Paid'
+                                                                        : 'Unpaid'}
+                                                                </Badge>
+                                                                <Badge
+                                                                    variant={
+                                                                        dispensed
+                                                                            ? 'secondary'
+                                                                            : 'outline'
+                                                                    }
+                                                                    className="capitalize"
+                                                                >
+                                                                    {dispensed
+                                                                        ? 'Dispensed'
+                                                                        : 'Pending'}
+                                                                </Badge>
+                                                                <span className="ml-auto text-sm font-medium">
+                                                                    {currencySymbol}{' '}
+                                                                    {lineTotal.toLocaleString()}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                }
+
+                                                const isExpanded =
+                                                    expandedExisting.has(
+                                                        index,
+                                                    );
+
+                                                return (
+                                                    <div
+                                                        key={
+                                                            line.id ?? index
+                                                        }
+                                                        className="rounded-lg border"
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                toggleExistingExpanded(
+                                                                    index,
+                                                                )
+                                                            }
+                                                            aria-expanded={
+                                                                isExpanded
+                                                            }
+                                                            className="flex w-full items-start justify-between gap-2 p-3 text-left"
+                                                        >
+                                                            <span className="min-w-0">
+                                                                <span className="block text-sm font-medium break-words">
+                                                                    {drugName}
+                                                                </span>
+                                                                <span className="block text-xs text-muted-foreground">
+                                                                    {schedule}{' '}
+                                                                    ·{' '}
+                                                                    {
+                                                                        currencySymbol
+                                                                    }{' '}
+                                                                    {lineTotal.toLocaleString()}
+                                                                </span>
+                                                            </span>
+                                                            <span className="flex shrink-0 items-center gap-1.5">
+                                                                <Badge variant="outline">
+                                                                    Unpaid
+                                                                </Badge>
+                                                                <ChevronDown
+                                                                    className={cn(
+                                                                        'size-4 text-muted-foreground transition-transform',
+                                                                        isExpanded &&
+                                                                            'rotate-180',
+                                                                    )}
+                                                                />
+                                                            </span>
+                                                        </button>
+                                                        {isExpanded ? (
+                                                            <div className="space-y-3 border-t p-3">
+                                                                <div className="space-y-2">
+                                                                    <FieldLabel>
+                                                                        Drug
+                                                                    </FieldLabel>
+                                                                    <SelectNative
+                                                                        aria-label={`Existing drug ${index + 1}`}
+                                                                        value={
+                                                                            line.price_list_id
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            setLinePriceList(
+                                                                                index,
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <option value="">
+                                                                            Select
+                                                                            drug
+                                                                        </option>
+                                                                        {formOptions.priceLists.map(
+                                                                            (
+                                                                                option,
+                                                                            ) => (
+                                                                                <option
+                                                                                    key={
+                                                                                        option.id
+                                                                                    }
+                                                                                    value={
+                                                                                        option.id
+                                                                                    }
+                                                                                >
+                                                                                    {
+                                                                                        option.name
+                                                                                    }
+                                                                                    {option.drugForm
+                                                                                        ? ` - ${option.drugForm}`
+                                                                                        : ''}
+                                                                                </option>
+                                                                            ),
+                                                                        )}
+                                                                    </SelectNative>
+                                                                </div>
+                                                                <div className="grid grid-cols-2 gap-2">
+                                                                    <div className="space-y-2">
+                                                                        <FieldLabel>
+                                                                            Frequency
+                                                                        </FieldLabel>
+                                                                        <SelectNative
+                                                                            aria-label={`Existing frequency ${index + 1}`}
+                                                                            value={
+                                                                                line.frequency
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                updateLine(
+                                                                                    index,
+                                                                                    {
+                                                                                        frequency:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            {FREQUENCIES.map(
+                                                                                (
+                                                                                    frequency,
+                                                                                ) => (
+                                                                                    <option
+                                                                                        key={
+                                                                                            frequency.value
+                                                                                        }
+                                                                                        value={
+                                                                                            frequency.value
+                                                                                        }
+                                                                                    >
+                                                                                        {
+                                                                                            frequency.label
+                                                                                        }
+                                                                                    </option>
+                                                                                ),
+                                                                            )}
+                                                                        </SelectNative>
+                                                                    </div>
+                                                                    <div className="space-y-2">
+                                                                        <FieldLabel>
+                                                                            Duration
+                                                                            (days)
+                                                                        </FieldLabel>
+                                                                        <Input
+                                                                            type="number"
+                                                                            min="0"
+                                                                            aria-label={`Existing duration ${index + 1}`}
+                                                                            value={
+                                                                                line.duration
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                updateLine(
+                                                                                    index,
+                                                                                    {
+                                                                                        duration:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        />
+                                                                    </div>
+                                                                    <div className="space-y-2">
+                                                                        <FieldLabel>
+                                                                            Dosage
+                                                                        </FieldLabel>
+                                                                        <Input
+                                                                            type="number"
+                                                                            min="0"
+                                                                            aria-label={`Existing dosage ${index + 1}`}
+                                                                            value={
+                                                                                line.dosage
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                updateLine(
+                                                                                    index,
+                                                                                    {
+                                                                                        dosage:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        />
+                                                                    </div>
+                                                                    <div className="space-y-2">
+                                                                        <FieldLabel>
+                                                                            Quantity
+                                                                        </FieldLabel>
+                                                                        <Input
+                                                                            type="number"
+                                                                            min="0"
+                                                                            aria-label={`Existing quantity ${index + 1}`}
+                                                                            value={
+                                                                                line.quantity
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                updateLine(
+                                                                                    index,
+                                                                                    {
+                                                                                        quantity:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        />
+                                                                    </div>
+                                                                </div>
+                                                                <div className="space-y-2">
+                                                                    <Label htmlFor={`existing-comment-${line.id}`}>
+                                                                        Doctor&apos;s
+                                                                        note
+                                                                    </Label>
+                                                                    <Input
+                                                                        id={`existing-comment-${line.id}`}
+                                                                        value={
+                                                                            line.comment
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            updateLine(
+                                                                                index,
+                                                                                {
+                                                                                    comment:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                        placeholder="Optional instructions…"
+                                                                    />
+                                                                </div>
+                                                                <div className="flex items-center justify-between gap-2">
+                                                                    <span className="text-sm font-semibold">
+                                                                        {currencySymbol}{' '}
+                                                                        {lineTotal.toLocaleString()}
+                                                                    </span>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        className="text-muted-foreground hover:text-destructive"
+                                                                        disabled={
+                                                                            processing ||
+                                                                            lines.length ===
+                                                                                1
+                                                                        }
+                                                                        onClick={() =>
+                                                                            removeLine(
+                                                                                index,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <Trash2 className="mr-1 size-4" />
+                                                                        Remove
+                                                                    </Button>
+                                                                </div>
+                                                            </div>
+                                                        ) : null}
+                                                    </div>
+                                                );
+                                            },
+                                        )}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </div>
+                    ) : null}
+                </div>
             </div>
         </>
     );

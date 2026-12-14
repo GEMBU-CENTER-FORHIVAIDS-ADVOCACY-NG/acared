@@ -1,3 +1,5 @@
+import PrintBrandHeader from '@/components/print-brand-header';
+
 interface PrescriptionPrintLine {
     id: number;
     name: string | null;
@@ -58,18 +60,13 @@ export default function PrescriptionPrintDiv({
                     margin: '0 auto',
                 }}
             >
-                <h2
-                    style={{
-                        margin: 0,
-                        fontSize: '18px',
-                        textAlign: 'center',
-                    }}
+                <PrintBrandHeader
+                    name={hospitalName}
+                    align="center"
+                    logoSize={64}
                 >
-                    {hospitalName}
-                </h2>
-                <p style={{ margin: '4px 0 0', textAlign: 'center' }}>
                     Prescription
-                </p>
+                </PrintBrandHeader>
                 <table
                     style={{
                         width: '100%',

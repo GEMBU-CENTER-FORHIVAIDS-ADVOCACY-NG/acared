@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import Heading from '@/components/heading';
+import PrintBrandHeader from '@/components/print-brand-header';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -101,23 +102,24 @@ export default function WalletHistoryShow({ history }: { history: History }) {
                 </div>
 
                 <div className="wallet-history-receipt mx-auto w-full max-w-md rounded-lg border p-6 font-mono text-xs">
-                    <div className="text-center">
-                        <p className="text-sm font-bold">
-                            {history.teamName ??
-                                currentTeam?.name ??
-                                'Facility'}
-                        </p>
-                        {history.teamAddress && (
-                            <p className="mt-1 text-[11px]">
-                                {history.teamAddress}
-                            </p>
-                        )}
-                        {(currentTeam?.mobile || currentTeam?.phone) && (
-                            <p className="text-[11px]">
+                    <PrintBrandHeader
+                        name={
+                            history.teamName ??
+                            currentTeam?.name ??
+                            'Facility'
+                        }
+                        align="center"
+                        logoSize={56}
+                    >
+                        {history.teamAddress ? (
+                            <p style={{ margin: 0 }}>{history.teamAddress}</p>
+                        ) : null}
+                        {currentTeam?.mobile || currentTeam?.phone ? (
+                            <p style={{ margin: 0 }}>
                                 {currentTeam?.mobile ?? currentTeam?.phone}
                             </p>
-                        )}
-                    </div>
+                        ) : null}
+                    </PrintBrandHeader>
                     <div className="my-3 border-t border-dashed" />
 
                     <div className="flex justify-between">

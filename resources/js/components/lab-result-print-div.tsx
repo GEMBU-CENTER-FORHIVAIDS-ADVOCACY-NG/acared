@@ -1,3 +1,4 @@
+import PrintBrandHeader from '@/components/print-brand-header';
 import type {
     LabResultForm,
     LabResultParameterRow,
@@ -201,14 +202,11 @@ export default function LabResultPrintDiv({
                     borderBottom: '3px double #333',
                 }}>
                     {/* Left side - Facility info */}
-                    <div>
-                        <h1 style={{ fontSize: '24px', fontWeight: '800', margin: '0 0 6px 0', color: '#111827', letterSpacing: '-0.5px' }}>
-                            {facilityName}
-                        </h1>
-                        <p style={{ fontSize: '13px', margin: 0, color: '#6b7280', whiteSpace: 'pre-line', lineHeight: '1.5' }}>
+                    <PrintBrandHeader name={facilityName} logoSize={72}>
+                        <p style={{ margin: 0, whiteSpace: 'pre-line' }}>
                             {facilityAddress}
                         </p>
-                    </div>
+                    </PrintBrandHeader>
 
                     {/* Right side - Patient & Doctor info */}
                     <div style={{ textAlign: 'right', minWidth: '240px' }}>

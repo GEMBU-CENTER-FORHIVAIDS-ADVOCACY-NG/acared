@@ -5,7 +5,7 @@ export default function AppLogoIcon(props: ImgHTMLAttributes<HTMLImageElement>) 
         <img
             {...props}
             src="/logo.jpeg"
-            alt="Logo"
+            alt="ALDIDSCARE"
             className={props.className || 'h-10 w-10'}
         />
     );

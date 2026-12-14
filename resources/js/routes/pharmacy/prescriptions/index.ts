@@ -113,7 +113,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::create
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:154
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:161
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/create'
 */
@@ -129,7 +129,7 @@ create.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::create
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:154
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:161
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/create'
 */
@@ -161,7 +161,7 @@ create.url = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::create
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:154
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:161
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/create'
 */
@@ -172,7 +172,7 @@ create.get = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::create
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:154
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:161
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/create'
 */
@@ -183,7 +183,7 @@ create.head = (args?: { current_team?: string | number } | [current_team: string
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::create
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:154
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:161
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/create'
 */
@@ -194,7 +194,7 @@ const createForm = (args?: { current_team?: string | number } | [current_team: s
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::create
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:154
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:161
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/create'
 */
@@ -205,7 +205,7 @@ createForm.get = (args?: { current_team?: string | number } | [current_team: str
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::create
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:154
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:161
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/create'
 */
@@ -223,7 +223,7 @@ create.form = createForm
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::store
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:177
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:184
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions'
 */
@@ -239,7 +239,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::store
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:177
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:184
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions'
 */
@@ -271,7 +271,7 @@ store.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::store
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:177
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:184
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions'
 */
@@ -282,7 +282,7 @@ store.post = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::store
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:177
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:184
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions'
 */
@@ -293,7 +293,7 @@ const storeForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::store
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:177
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:184
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions'
 */
@@ -417,7 +417,7 @@ show.form = showForm
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::print
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:141
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:148
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/print'
 */
@@ -433,7 +433,7 @@ print.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::print
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:141
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:148
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/print'
 */
@@ -466,7 +466,7 @@ print.url = (args: { current_team?: string | number, prescription: number | { id
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::print
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:141
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:148
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/print'
 */
@@ -477,7 +477,7 @@ print.get = (args: { current_team?: string | number, prescription: number | { id
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::print
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:141
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:148
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/print'
 */
@@ -488,7 +488,7 @@ print.head = (args: { current_team?: string | number, prescription: number | { i
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::print
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:141
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:148
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/print'
 */
@@ -499,7 +499,7 @@ const printForm = (args: { current_team?: string | number, prescription: number 
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::print
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:141
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:148
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/print'
 */
@@ -510,7 +510,7 @@ printForm.get = (args: { current_team?: string | number, prescription: number | 
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::print
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:141
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:148
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/print'
 */
@@ -528,7 +528,7 @@ print.form = printForm
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::edit
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:123
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:127
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/edit'
 */
@@ -544,7 +544,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::edit
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:123
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:127
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/edit'
 */
@@ -577,7 +577,7 @@ edit.url = (args: { current_team?: string | number, prescription: number | { id:
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::edit
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:123
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:127
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/edit'
 */
@@ -588,7 +588,7 @@ edit.get = (args: { current_team?: string | number, prescription: number | { id:
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::edit
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:123
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:127
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/edit'
 */
@@ -599,7 +599,7 @@ edit.head = (args: { current_team?: string | number, prescription: number | { id
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::edit
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:123
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:127
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/edit'
 */
@@ -610,7 +610,7 @@ const editForm = (args: { current_team?: string | number, prescription: number |
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::edit
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:123
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:127
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/edit'
 */
@@ -621,7 +621,7 @@ editForm.get = (args: { current_team?: string | number, prescription: number | {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::edit
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:123
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:127
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/edit'
 */
@@ -639,7 +639,7 @@ edit.form = editForm
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::update
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:262
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:269
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */
@@ -655,7 +655,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::update
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:262
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:269
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */
@@ -688,7 +688,7 @@ update.url = (args: { current_team?: string | number, prescription: number | { i
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::update
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:262
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:269
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */
@@ -699,7 +699,7 @@ update.patch = (args: { current_team?: string | number, prescription: number | {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::update
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:262
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:269
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */
@@ -715,7 +715,7 @@ const updateForm = (args: { current_team?: string | number, prescription: number
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::update
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:262
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:269
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */
@@ -733,7 +733,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::refund
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:392
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:399
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/refund'
 */
@@ -749,7 +749,7 @@ refund.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::refund
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:392
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:399
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/refund'
 */
@@ -782,7 +782,7 @@ refund.url = (args: { current_team?: string | number, prescription: number | { i
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::refund
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:392
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:399
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/refund'
 */
@@ -793,7 +793,7 @@ refund.post = (args: { current_team?: string | number, prescription: number | { 
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::refund
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:392
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:399
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/refund'
 */
@@ -804,7 +804,7 @@ const refundForm = (args: { current_team?: string | number, prescription: number
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::refund
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:392
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:399
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/refund'
 */
@@ -817,7 +817,7 @@ refund.form = refundForm
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispense
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:488
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:495
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense'
 */
@@ -833,7 +833,7 @@ dispense.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispense
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:488
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:495
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense'
 */
@@ -866,7 +866,7 @@ dispense.url = (args: { current_team?: string | number, prescription: number | {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispense
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:488
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:495
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense'
 */
@@ -877,7 +877,7 @@ dispense.post = (args: { current_team?: string | number, prescription: number | 
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispense
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:488
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:495
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense'
 */
@@ -888,7 +888,7 @@ const dispenseForm = (args: { current_team?: string | number, prescription: numb
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispense
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:488
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:495
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense'
 */
@@ -901,7 +901,7 @@ dispense.form = dispenseForm
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispenseNewLines
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:547
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:554
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense-new-lines'
 */
@@ -917,7 +917,7 @@ dispenseNewLines.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispenseNewLines
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:547
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:554
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense-new-lines'
 */
@@ -950,7 +950,7 @@ dispenseNewLines.url = (args: { current_team?: string | number, prescription: nu
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispenseNewLines
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:547
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:554
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense-new-lines'
 */
@@ -961,7 +961,7 @@ dispenseNewLines.post = (args: { current_team?: string | number, prescription: n
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispenseNewLines
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:547
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:554
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense-new-lines'
 */
@@ -972,7 +972,7 @@ const dispenseNewLinesForm = (args: { current_team?: string | number, prescripti
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::dispenseNewLines
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:547
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:554
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}/dispense-new-lines'
 */
@@ -985,7 +985,7 @@ dispenseNewLines.form = dispenseNewLinesForm
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::destroy
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:632
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:639
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */
@@ -1001,7 +1001,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::destroy
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:632
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:639
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */
@@ -1034,7 +1034,7 @@ destroy.url = (args: { current_team?: string | number, prescription: number | { 
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::destroy
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:632
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:639
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */
@@ -1045,7 +1045,7 @@ destroy.delete = (args: { current_team?: string | number, prescription: number |
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::destroy
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:632
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:639
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */
@@ -1061,7 +1061,7 @@ const destroyForm = (args: { current_team?: string | number, prescription: numbe
 
 /**
 * @see \App\Http\Controllers\Pharmacy\PrescriptionController::destroy
-* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:632
+* @see app/Http/Controllers/Pharmacy/PrescriptionController.php:639
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/pharmacy/prescriptions/{prescription}'
 */

@@ -108,12 +108,16 @@ class PrescriptionController extends Controller
     public function show(Request $request, string $current_team, Prescription $prescription): Response
     {
         $prescription->load(['patient' => fn ($query) => $query->with('admissions'), 'doctor', 'lines.priceList', 'billings']);
+        $previousPrescriptions = $this->previousPrescriptions($request, $prescription);
 
         return Inertia::render('pharmacy/prescriptions/show', [
             'currencySymbol' => DashboardCurrency::symbol(),
             'prescription' => $this->detail($prescription),
             'isAdmitted' => $prescription->patient?->isAdmitted() ?? false,
             'hospitalName' => $request->user()->currentTeam->name,
+            'tab' => $request->query('tab') === 'previous' ? 'previous' : 'current',
+            'previousPrescriptions' => $previousPrescriptions,
+            'previousCount' => $previousPrescriptions['meta']['total'],
         ]);
     }
 
@@ -123,10 +127,13 @@ class PrescriptionController extends Controller
     public function edit(Request $request, string $current_team, Prescription $prescription): Response
     {
         $prescription->load(['patient' => fn ($query) => $query->with('admissions'), 'doctor', 'lines.priceList', 'billings']);
+        $previousPrescriptions = $this->previousPrescriptions($request, $prescription);
 
         return Inertia::render('pharmacy/prescriptions/edit', [
             'currencySymbol' => DashboardCurrency::symbol(),
             'prescription' => $this->detail($prescription),
+            'previousPrescriptions' => $previousPrescriptions,
+            'previousCount' => $previousPrescriptions['meta']['total'],
             'isAdmitted' => $prescription->patient?->isAdmitted() ?? false,
             'formOptions' => $this->formOptions(
                 search: $request->query('q'),
@@ -671,6 +678,60 @@ class PrescriptionController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => $prescriptions->count().' prescription(s) deleted.']);
 
         return to_route('pharmacy.prescriptions.index', $request->user()->currentTeam->slug);
+    }
+
+    /**
+     * Paginated summary of the patient's other prescriptions (newest first),
+     * for the history tab on show and the history card on edit. Team-scoped
+     * by the model's global scope; drug lines are included for the displayed
+     * page only so the edit card can expand a previous prescription.
+     *
+     * @return array{data: array<int, array<string, mixed>>, meta: array{currentPage: int, lastPage: int, perPage: int, total: int}}
+     */
+    private function previousPrescriptions(Request $request, Prescription $current): array
+    {
+        $perPage = in_array((int) $request->query('history_per_page', 15), [10, 15, 25, 50], true)
+            ? (int) $request->query('history_per_page', 15)
+            : 15;
+
+        $paginator = Prescription::query()
+            ->with(['doctor', 'lines.priceList'])
+            ->withCount('lines')
+            ->where('patient_id', $current->patient_id)
+            ->whereKeyNot($current->getKey())
+            ->latest()
+            ->paginate($perPage, ['*'], 'history_page')
+            ->withQueryString();
+
+        return [
+            'data' => collect($paginator->items())
+                ->map(fn (Prescription $prescription) => [
+                    'id' => $prescription->getKey(),
+                    'patientSlug' => $prescription->patient_id,
+                    'doctorName' => $prescription->doctor?->name,
+                    'total' => (float) $prescription->total,
+                    'status' => $prescription->status,
+                    'linesCount' => $prescription->lines_count,
+                    'createdAt' => $prescription->created_at?->toIso8601String(),
+                    'lines' => $prescription->lines->map(fn (Line $line) => [
+                        'id' => $line->getKey(),
+                        'name' => $line->priceList?->name,
+                        'frequency' => $line->frequency !== null ? (float) $line->frequency : null,
+                        'duration' => $line->duration !== null ? (float) $line->duration : null,
+                        'dosage' => $line->dosage !== null ? (float) $line->dosage : null,
+                        'comment' => $line->comment,
+                        'quantity' => (float) $line->quantity,
+                    ])->values(),
+                ])
+                ->values()
+                ->all(),
+            'meta' => [
+                'currentPage' => $paginator->currentPage(),
+                'lastPage' => $paginator->lastPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+        ];
     }
 
     /**

@@ -36,7 +36,7 @@ export default function Welcome() {
 
     return (
         <>
-            <Head title="AldidsCared — Modern Healthcare Management" />
+            <Head title="ALDIDSCARE — Modern Healthcare Management" />
             <div className="flex min-h-screen flex-col dark:bg-[#0a0a0a] dark:text-[#EDEDEC]">
                 {/* Navigation */}
                 <header className="sticky top-0 z-50 w-full border-b border-gray-200 backdrop-blur dark:border-gray-800 dark:bg-[#0a0a0a]/80">
@@ -44,7 +44,7 @@ export default function Welcome() {
                         <div className="flex items-center gap-3">
                             <AppLogoIcon className="h-9 w-9 rounded-lg object-cover" />
                             <span className="text-xl font-semibold text-gray-900 dark:text-white">
-                                AldidsCared
+                                ALDIDSCARE
                             </span>
                         </div>
                         <nav className="flex items-center gap-3">
@@ -146,7 +146,7 @@ export default function Welcome() {
                                 Everything You Need to Run Your Practice
                             </h2>
                             <p className="text-lg text-gray-600 dark:text-gray-400">
-                                AldidsCared brings together all the tools your
+                                ALDIDSCARE brings together all the tools your
                                 healthcare team needs into a single, intuitive
                                 platform.
                             </p>
@@ -353,7 +353,7 @@ export default function Welcome() {
                         <div className="grid items-center gap-12 lg:grid-cols-2">
                             <div>
                                 <h2 className="mb-6 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl dark:text-white">
-                                    Why Healthcare Teams Choose AldidsCared
+                                    Why Healthcare Teams Choose ALDIDSCARE
                                 </h2>
                                 <div className="space-y-6">
                                     <div className="flex gap-4">
@@ -449,7 +449,7 @@ export default function Welcome() {
                                     Ready to Transform Your Practice?
                                 </h2>
                                 <p className="mx-auto mb-8 max-w-xl text-lg text-white/80">
-                                    Join healthcare teams who trust AldidsCared
+                                    Join healthcare teams who trust ALDIDSCARE
                                     to manage their daily operations
                                     efficiently.
                                 </p>
@@ -491,7 +491,7 @@ export default function Welcome() {
                             <div className="flex items-center gap-3">
                                 <AppLogoIcon className="h-8 w-8 rounded-lg object-cover" />
                                 <span className="text-sm font-medium text-gray-900 dark:text-white">
-                                    AldidsCared
+                                    ALDIDSCARE
                                 </span>
                             </div>
                             <p className="text-sm text-gray-500 dark:text-gray-400">

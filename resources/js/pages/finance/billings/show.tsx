@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import Heading from '@/components/heading';
+import PrintBrandHeader from '@/components/print-brand-header';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -86,19 +87,18 @@ export default function BillingShow({
                 </div>
 
                 <div className="billing-receipt mx-auto w-full max-w-md rounded-lg border p-6 font-mono text-xs">
-                    <div className="text-center">
-                        <p className="text-sm font-bold">
-                            {currentTeam?.name ?? 'Facility'}
-                        </p>
-                        {currentTeam?.email && (
-                            <p className="mt-1 text-[11px]">
-                                {currentTeam.email}
-                            </p>
-                        )}
-                        {currentTeam?.address && (
-                            <p className="text-[11px]">{currentTeam.address}</p>
-                        )}
-                    </div>
+                    <PrintBrandHeader
+                        name={currentTeam?.name ?? 'Facility'}
+                        align="center"
+                        logoSize={56}
+                    >
+                        {currentTeam?.email ? (
+                            <p style={{ margin: 0 }}>{currentTeam.email}</p>
+                        ) : null}
+                        {currentTeam?.address ? (
+                            <p style={{ margin: 0 }}>{currentTeam.address}</p>
+                        ) : null}
+                    </PrintBrandHeader>
                     <div className="my-3 border-t border-dashed" />
 
                     <div className="flex justify-between">

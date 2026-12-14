@@ -738,3 +738,60 @@ test('dispensing new lines of a dispensed prescription decrements inventory and 
     // Drug2 inventory should be decremented by 1
     expect((int) $drugInventory2->fresh()->quantity)->toBe($initialDrug2Quantity - 1);
 });
+
+test('the prescription show page includes the patients previous prescriptions', function () {
+    $user = User::factory()->create();
+    $patient = prescriptionPatients($user, 1)->first();
+    $otherPatient = prescriptionPatients($user, 1)->first();
+
+    $older = prescriptionFor($user, $patient);
+    $older->forceFill(['created_at' => now()->subDays(10)])->save();
+    $newer = prescriptionFor($user, $patient);
+    $newer->forceFill(['created_at' => now()->subDay()])->save();
+    $current = prescriptionFor($user, $patient);
+    prescriptionFor($user, $otherPatient);
+
+    $this->actingAs($user)
+        ->get(prescriptionTeamUrl($user, '/'.$current->getKey()))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('pharmacy/prescriptions/show')
+            ->where('tab', 'current')
+            ->where('previousCount', 2)
+            ->has('previousPrescriptions.data', 2)
+            ->where('previousPrescriptions.data.0.id', $newer->getKey())
+            ->where('previousPrescriptions.data.1.id', $older->getKey())
+            ->where('previousPrescriptions.meta.total', 2)
+        );
+});
+
+test('the prescription edit page includes previous prescriptions and paginates them', function () {
+    $user = User::factory()->create();
+    $patient = prescriptionPatients($user, 1)->first();
+    $current = prescriptionFor($user, $patient);
+
+    $previous = collect(range(1, 12))->map(function () use ($user, $patient) {
+        return prescriptionFor($user, $patient);
+    });
+
+    $this->actingAs($user)
+        ->get(prescriptionTeamUrl($user, '/'.$current->getKey().'/edit'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('pharmacy/prescriptions/edit')
+            ->where('previousCount', 12)
+            ->has('previousPrescriptions.data', 12)
+            ->where('previousPrescriptions.meta.lastPage', 1)
+        );
+
+    $this->actingAs($user)
+        ->get(prescriptionTeamUrl($user, '/'.$current->getKey().'/edit?history_page=2&history_per_page=10'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('pharmacy/prescriptions/edit')
+            ->has('previousPrescriptions.data', 2)
+            ->where('previousPrescriptions.meta.currentPage', 2)
+            ->where('previousPrescriptions.meta.lastPage', 2)
+            ->where('previousPrescriptions.meta.total', 12)
+        );
+});

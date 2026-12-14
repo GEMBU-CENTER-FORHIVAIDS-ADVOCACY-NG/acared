@@ -13,6 +13,7 @@ import AlertError from '@/components/alert-error';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import Pagination from '@/components/pagination';
+import PrintBrandHeader from '@/components/print-brand-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -1055,21 +1056,27 @@ export default function PurchaseOrdersIndex({
                         id="purchase-order-print-area"
                         className="mx-auto max-w-4xl space-y-6 p-8 text-sm"
                     >
-                        <div className="space-y-1 border-b-2 border-foreground pb-4">
-                            <p className="text-base font-bold">
-                                {currentTeam?.name ?? ''}
-                            </p>
-                            {currentTeam?.address ? (
-                                <p className="text-xs">{currentTeam.address}</p>
-                            ) : null}
-                            <p className="text-xs">
-                                {[currentTeam?.phone, currentTeam?.mobile]
-                                    .filter(Boolean)
-                                    .join(' | ')}
-                            </p>
-                            {currentTeam?.email ? (
-                                <p className="text-xs">{currentTeam.email}</p>
-                            ) : null}
+                        <div className="border-b-2 border-foreground pb-4">
+                            <PrintBrandHeader
+                                name={currentTeam?.name ?? 'ALDIDSCARE'}
+                                logoSize={72}
+                            >
+                                {currentTeam?.address ? (
+                                    <p style={{ margin: 0 }}>
+                                        {currentTeam.address}
+                                    </p>
+                                ) : null}
+                                <p style={{ margin: 0 }}>
+                                    {[currentTeam?.phone, currentTeam?.mobile]
+                                        .filter(Boolean)
+                                        .join(' | ')}
+                                </p>
+                                {currentTeam?.email ? (
+                                    <p style={{ margin: 0 }}>
+                                        {currentTeam.email}
+                                    </p>
+                                ) : null}
+                            </PrintBrandHeader>
                         </div>
                         <div className="text-center">
                             <h2 className="text-base font-semibold">

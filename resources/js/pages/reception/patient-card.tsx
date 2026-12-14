@@ -108,9 +108,16 @@ export default function PatientCard({ team, patient }: PatientCardProps) {
                         >
                             {/* Team Header */}
                             <div className="mb-6 border-b pb-6">
-                                <h1 className="text-2xl font-bold text-foreground">
-                                    {team.name}
-                                </h1>
+                                <div className="flex items-center gap-3">
+                                    <img
+                                        src="/logo.jpeg"
+                                        alt="ALDIDSCARE"
+                                        className="h-10 w-10 shrink-0 object-contain"
+                                    />
+                                    <h1 className="text-2xl font-bold text-foreground">
+                                        {team.name}
+                                    </h1>
+                                </div>
                                 {team.address && (
                                     <p className="mt-1 text-sm text-muted-foreground">
                                         {team.address}

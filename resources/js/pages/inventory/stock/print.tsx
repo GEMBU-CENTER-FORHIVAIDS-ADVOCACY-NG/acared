@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { Printer } from 'lucide-react';
+import PrintBrandHeader from '@/components/print-brand-header';
 import stockRoutes from '@/routes/inventory/stock';
 import type { Team } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -81,16 +82,15 @@ export default function PrintStockTaking({
             >
                 {/* Header */}
                 <div className="mb-6 border-b border-foreground pb-4">
-                    <h1 className="text-2xl font-bold">
-                        Physical Stock Taking Sheet
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {teamName}
-                    </p>
-                    <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
-                        <span>Printed: {printedAt}</span>
-                        <span>Total items: {count}</span>
-                    </div>
+                    <PrintBrandHeader
+                        name="Physical Stock Taking Sheet"
+                        logoSize={64}
+                    >
+                        <p style={{ margin: 0 }}>{teamName}</p>
+                        <p style={{ margin: 0 }}>
+                            Printed: {printedAt} · Total items: {count}
+                        </p>
+                    </PrintBrandHeader>
                 </div>
 
                 {/* Instructions */}

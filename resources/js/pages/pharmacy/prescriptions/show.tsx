@@ -5,6 +5,7 @@ import AlertError from '@/components/alert-error';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
+import TabsBar from '@/components/tabs-bar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -31,6 +32,10 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    PreviousPrescriptionsTable,
+    type PreviousPrescriptionsData,
+} from '@/pages/pharmacy/prescriptions/previous-prescriptions';
 import type { Team } from '@/types';
 import {
     destroy as destroyRoute,
@@ -81,11 +86,17 @@ export default function PrescriptionShow({
     currencySymbol,
     prescription,
     isAdmitted,
+    tab,
+    previousPrescriptions,
+    previousCount,
 }: {
     currencySymbol: string;
     prescription: Prescription;
     isAdmitted: boolean;
     hospitalName: string;
+    tab?: 'current' | 'previous';
+    previousPrescriptions?: PreviousPrescriptionsData;
+    previousCount?: number;
 }) {
     const { currentTeam } = usePage<{ currentTeam?: Team | null }>().props;
     const teamSlug = currentTeam?.slug ?? '';
@@ -114,6 +125,62 @@ export default function PrescriptionShow({
         deleteProcessing ||
         dispenseProcessing ||
         dispenseNewLinesProcessing;
+
+    const showUrl = showRoute.url({
+        current_team: teamSlug,
+        prescription: prescription.id,
+    });
+    const effectiveTab =
+        tab === 'previous' && (previousCount ?? 0) > 0
+            ? 'previous'
+            : 'current';
+
+    function switchTab(next: string) {
+        router.get(
+            showUrl,
+            { tab: next },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['tab', 'previousPrescriptions', 'previousCount'],
+            },
+        );
+    }
+
+    function changeHistoryPage(page: number) {
+        router.get(
+            showUrl,
+            {
+                tab: 'previous',
+                history_page: page,
+                history_per_page: previousPrescriptions?.meta.perPage ?? 15,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['tab', 'previousPrescriptions', 'previousCount'],
+            },
+        );
+    }
+
+    function changeHistoryPerPage(perPage: number) {
+        router.get(
+            showUrl,
+            {
+                tab: 'previous',
+                history_page: 1,
+                history_per_page: perPage,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['tab', 'previousPrescriptions', 'previousCount'],
+            },
+        );
+    }
 
 
     const refundTotal = prescription.lines
@@ -342,6 +409,28 @@ export default function PrescriptionShow({
                     </div>
                 </div>
 
+                <TabsBar
+                    items={[
+                        {
+                            key: 'current',
+                            label: 'Current prescription',
+                        },
+                        ...((previousCount ?? 0) > 0
+                            ? [
+                                  {
+                                      key: 'previous',
+                                      label: 'Previous prescriptions',
+                                      count: previousCount,
+                                  },
+                              ]
+                            : []),
+                    ]}
+                    value={effectiveTab}
+                    onChange={switchTab}
+                />
+
+                {effectiveTab === 'current' ? (
+                    <>
                 <div className="grid gap-4 md:grid-cols-4">
                     <Card>
                         <CardHeader className="pb-2">
@@ -559,6 +648,16 @@ export default function PrescriptionShow({
                             </Table>
                         </CardContent>
                     </Card>
+                ) : null}
+                    </>
+                ) : previousPrescriptions ? (
+                    <PreviousPrescriptionsTable
+                        data={previousPrescriptions}
+                        currencySymbol={currencySymbol}
+                        teamSlug={teamSlug}
+                        onPageChange={changeHistoryPage}
+                        onPerPageChange={changeHistoryPerPage}
+                    />
                 ) : null}
 
                 <AlertError errors={error ? [error] : []} />

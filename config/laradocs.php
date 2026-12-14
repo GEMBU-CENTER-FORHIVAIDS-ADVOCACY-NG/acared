@@ -466,10 +466,10 @@ return [
             'mono' => env('LARADOCS_FONT_MONO'),
         ],
         'brand' => [
-            'title' => env('LARADOCS_TITLE', 'AcaRed API Docs'),
+            'title' => env('LARADOCS_TITLE', 'ALDIDSCARE API Docs'),
             'tagline' => env('LARADOCS_TAGLINE', 'Admin-themed API documentation'),
-            'logo' => env('LARADOCS_LOGO'),
-            'favicon' => env('LARADOCS_FAVICON'),
+            'logo' => env('LARADOCS_LOGO', '/logo.jpeg'),
+            'favicon' => env('LARADOCS_FAVICON', '/favicon.ico'),
         ],
 
         /*

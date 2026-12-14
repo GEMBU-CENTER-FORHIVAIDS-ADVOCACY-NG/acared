@@ -24,6 +24,13 @@ export function useReportPrint() {
         const printDiv = document.createElement('div');
         printDiv.id = 'report-print-div';
         printDiv.innerHTML = printRef.current.innerHTML;
+        printDiv.insertAdjacentHTML(
+            'afterbegin',
+            '<div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid #a8872a;">' +
+                '<img src="/logo.jpeg" alt="ALDIDSCARE" style="width:56px;height:56px;object-fit:contain;flex-shrink:0;" />' +
+                '<p style="margin:0;font-size:20px;font-weight:800;line-height:1.2;color:#3a362e;">ALDIDSCARE</p>' +
+                '</div>',
+        );
         document.body.appendChild(printDiv);
         printDivRef.current = printDiv;
 
