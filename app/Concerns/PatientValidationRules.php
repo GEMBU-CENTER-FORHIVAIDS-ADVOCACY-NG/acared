@@ -12,8 +12,8 @@ trait PatientValidationRules
     /**
      * Get the validation rules used to validate patient records.
      *
-     * The hospital number (`slug`) is readonly, so it is only validated when
-     * creating a new patient. When `$ignoreId` is given, the unique rules
+     * The hospital number (`slug`) is validated (uniquely) unless
+     * `$includeSlug` is false. When `$ignoreId` is given, the unique rules
      * ignore that patient (used when updating).
      *
      * @return array<string, array<int, ValidationRule|array<mixed>|string>>

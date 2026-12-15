@@ -8,6 +8,7 @@ import {
 } from 'react';
 import LaboratoryController from '@/actions/App/Http/Controllers/LaboratoryController';
 import {
+    cancel as cancelLaboratory,
     history as laboratoryHistory,
     index as laboratoriesIndex,
     store as laboratoryStore,
@@ -23,6 +24,7 @@ import {
     flattenTests,
 } from '@/components/lab-result-fields';
 import AlertError from '@/components/alert-error';
+import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -95,6 +97,11 @@ export default function LaboratoryIndex({
     const [resultProcessing, setResultProcessing] = useState(false);
     const [stepProcessing, setStepProcessing] = useState(false);
     const [createProcessing, setCreateProcessing] = useState(false);
+    const [nullSubmitOpen, setNullSubmitOpen] = useState(false);
+    const [nullSubmitProcessing, setNullSubmitProcessing] = useState(false);
+    const [nullSubmitError, setNullSubmitError] = useState<string | null>(
+        null,
+    );
     const [formError, setFormError] = useState<string | null>(null);
     const [resultValues, setResultValues] = useState(emptyResultValues());
     const [createOpen, setCreateOpen] = useState(
@@ -327,6 +334,40 @@ export default function LaboratoryIndex({
                         Object.values(errors)[0] ?? 'Unable to submit results.',
                     ),
                 onFinish: () => setResultProcessing(false),
+            },
+        );
+    }
+
+    const pendingLines =
+        selected?.lines.filter((line) => !line.completed) ?? [];
+    const pendingRefundTotal = pendingLines.reduce(
+        (sum, line) => sum + Number(line.quantity || 0) * Number(line.unitPrice || 0),
+        0,
+    );
+
+    function submitNullSubmission() {
+        if (!selected || nullSubmitProcessing || pendingLines.length === 0) {
+            return;
+        }
+
+        setNullSubmitProcessing(true);
+        setNullSubmitError(null);
+
+        router.post(
+            cancelLaboratory.url({
+                current_team: teamSlug,
+                laboratory: selected.id,
+            }),
+            { refund_line_ids: pendingLines.map((line) => line.id) },
+            {
+                preserveScroll: true,
+                onSuccess: () => setNullSubmitOpen(false),
+                onError: (errors) =>
+                    setNullSubmitError(
+                        Object.values(errors)[0] ??
+                            'Unable to null-submit this request.',
+                    ),
+                onFinish: () => setNullSubmitProcessing(false),
             },
         );
     }
@@ -642,6 +683,11 @@ export default function LaboratoryIndex({
                                 onChange={setResultValues}
                                 onSaveStep={saveStepResults}
                                 onSubmitResults={submitResults}
+                                onNullSubmission={
+                                    pendingLines.length > 0
+                                        ? () => setNullSubmitOpen(true)
+                                        : undefined
+                                }
                                 selected={selected}
                                 formError={formError}
                             />
@@ -952,6 +998,27 @@ export default function LaboratoryIndex({
                     </SheetFooter>
                 </SheetContent>
             </Sheet>
+
+            <ConfirmDialog
+                open={nullSubmitOpen}
+                onOpenChange={(open) => {
+                    if (!open && !nullSubmitProcessing) {
+                        setNullSubmitOpen(false);
+                        setNullSubmitError(null);
+                    }
+                }}
+                title="Null submission?"
+                description={
+                    nullSubmitError ??
+                    `This cancels ${pendingLines.length} pending test${pendingLines.length === 1 ? '' : 's'} totalling ${currencySymbol}${pendingRefundTotal.toLocaleString()} and creates a negative billing for refund at the cashier. Tests already done are kept.`
+                }
+                confirmLabel={
+                    nullSubmitProcessing ? 'Submitting…' : 'Null submit & cancel'
+                }
+                processing={nullSubmitProcessing}
+                destructive
+                onConfirm={submitNullSubmission}
+            />
         </>
     );
 }

@@ -18,6 +18,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { SelectNative } from '@/components/ui/select-native';
 import {
     Table,
@@ -54,6 +55,18 @@ type LayoutProps = {
 
 type ConfirmState = ConfirmAction | 'bulk-delete' | 'bulk-force-delete';
 
+function currentMonthRange() {
+    const now = new Date();
+    const pad = (value: number) => String(value).padStart(2, '0');
+    const month = pad(now.getMonth() + 1);
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+
+    return {
+        from: `${now.getFullYear()}-${month}-01`,
+        to: `${now.getFullYear()}-${month}-${pad(lastDay)}`,
+    };
+}
+
 export default function PatientIndex({
     patients,
     tabs,
@@ -69,6 +82,8 @@ export default function PatientIndex({
     const teamSlug = currentTeam?.slug;
 
     const [search, setSearch] = useState(filters.q);
+    const [fromDate, setFromDate] = useState(filters.from ?? '');
+    const [toDate, setToDate] = useState(filters.to ?? '');
     const [selected, setSelected] = useState<number[]>([]);
     const [confirm, setConfirm] = useState<ConfirmState | null>(null);
     const [confirmTarget, setConfirmTarget] = useState<PatientListItem | null>(
@@ -88,6 +103,8 @@ export default function PatientIndex({
                 query: {
                     tab: next.tab,
                     q: next.q || undefined,
+                    from: next.from || undefined,
+                    to: next.to || undefined,
                     trashed: next.trashed,
                     sort: next.sort,
                     direction: next.direction,
@@ -102,6 +119,23 @@ export default function PatientIndex({
                 replace: true,
             },
         );
+    }
+
+    function applyDates() {
+        const range = currentMonthRange();
+        const from = fromDate || range.from;
+        const to = toDate || range.to;
+
+        setFromDate(from);
+        setToDate(to);
+        applyFilters({ from, to });
+    }
+
+    function resetDatesToCurrentMonth() {
+        const range = currentMonthRange();
+        setFromDate(range.from);
+        setToDate(range.to);
+        applyFilters(range);
     }
 
     function toggleSort(column: string) {
@@ -281,7 +315,7 @@ export default function PatientIndex({
                     <Heading
                         variant="small"
                         title="Patients"
-                        description="Search, filter, and manage registered patients."
+                        description="Patients registered this month. Use the date filter to view another period, or search by hospital number, name, email, or phone to find any patient."
                     />
                     <Button asChild data-test="new-patient">
                         <Link href={create(teamSlug)}>Register patient</Link>
@@ -363,7 +397,7 @@ export default function PatientIndex({
                             aria-label="Search patients"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search hospital no, name, email..."
+                            placeholder="Search hospital no, name, email, phone..."
                             className="min-w-0 flex-1 lg:w-64 lg:flex-none"
                             data-test="patient-search"
                         />
@@ -376,6 +410,50 @@ export default function PatientIndex({
                                 : 'Search'}
                         </Button>
                     </form>
+
+                    <div className="flex w-full flex-wrap items-end gap-2 lg:w-auto">
+                        <div className="space-y-1">
+                            <Label htmlFor="patient-from-date">From</Label>
+                            <Input
+                                id="patient-from-date"
+                                type="date"
+                                value={fromDate}
+                                onChange={(event) =>
+                                    setFromDate(event.target.value)
+                                }
+                                className="w-40"
+                                data-test="patient-from-date"
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="patient-to-date">To</Label>
+                            <Input
+                                id="patient-to-date"
+                                type="date"
+                                value={toDate}
+                                onChange={(event) =>
+                                    setToDate(event.target.value)
+                                }
+                                className="w-40"
+                                data-test="patient-to-date"
+                            />
+                        </div>
+                        <Button
+                            type="button"
+                            disabled={processing || importing}
+                            onClick={applyDates}
+                        >
+                            Apply dates
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={processing || importing}
+                            onClick={resetDatesToCurrentMonth}
+                        >
+                            This month
+                        </Button>
+                    </div>
 
                     <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
                         <SelectNative
@@ -454,6 +532,13 @@ export default function PatientIndex({
                         </div>
                     ) : null}
                 </div>
+
+                {filters.q ? (
+                    <p className="text-sm text-muted-foreground">
+                        Searching all dates for &ldquo;{filters.q}&rdquo;. Clear
+                        the search to use the date filter.
+                    </p>
+                ) : null}
 
                 {importError ? (
                     <p className="text-sm text-destructive" role="alert">
@@ -542,7 +627,9 @@ export default function PatientIndex({
                                                 colSpan={12}
                                                 className="py-10 text-center text-muted-foreground"
                                             >
-                                                No patients found.
+                                                {filters.q
+                                                    ? 'No patients match your search.'
+                                                    : 'No patients found for the selected dates.'}
                                             </TableCell>
                                         </TableRow>
                                     ) : (

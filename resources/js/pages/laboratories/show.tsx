@@ -156,7 +156,7 @@ export default function LaboratoryShow({
                                 History
                             </Link>
                         </Button>
-                        {laboratory.status === 'submitted' ? (
+                        {['submitted', 'paid'].includes(laboratory.status) ? (
                             <Button
                                 variant="destructive"
                                 size="sm"

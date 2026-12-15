@@ -7,6 +7,7 @@ use App\Models\Country;
 use App\Models\Lga;
 use App\Models\Patient;
 use App\Models\State;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,8 @@ class PatientImportExportController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
             'tab' => ['nullable', 'string', 'max:32'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
             'trashed' => ['nullable', 'in:without,with,only'],
         ]);
         $query = Patient::query()->with(['category', 'country', 'state', 'lga']);
@@ -43,6 +46,15 @@ class PatientImportExportController extends Controller
             $query->where('birthDate', '>=', now()->subYears(18)->toDateString());
         } elseif (ctype_digit((string) ($filters['tab'] ?? ''))) {
             $query->where('category_id', (int) $filters['tab']);
+        }
+
+        // Search query bypasses date filtering so it searches across all dates in the database.
+        if (($filters['q'] ?? '') === '') {
+            $from = isset($filters['from']) ? CarbonImmutable::parse($filters['from'])->toDateString() : now()->startOfMonth()->toDateString();
+            $to = isset($filters['to']) ? CarbonImmutable::parse($filters['to'])->toDateString() : now()->endOfMonth()->toDateString();
+
+            $query->whereDate('created_at', '>=', $from)
+                ->whereDate('created_at', '<=', $to);
         }
 
         if (($filters['q'] ?? '') !== '') {

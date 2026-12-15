@@ -2,7 +2,7 @@ import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFo
 import bulk from './bulk'
 /**
 * @see \App\Http\Controllers\PatientController::index
-* @see app/Http/Controllers/PatientController.php:38
+* @see app/Http/Controllers/PatientController.php:72
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -18,7 +18,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientController::index
-* @see app/Http/Controllers/PatientController.php:38
+* @see app/Http/Controllers/PatientController.php:72
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -50,7 +50,7 @@ index.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\PatientController::index
-* @see app/Http/Controllers/PatientController.php:38
+* @see app/Http/Controllers/PatientController.php:72
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -61,7 +61,7 @@ index.get = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\PatientController::index
-* @see app/Http/Controllers/PatientController.php:38
+* @see app/Http/Controllers/PatientController.php:72
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -72,7 +72,7 @@ index.head = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\PatientController::index
-* @see app/Http/Controllers/PatientController.php:38
+* @see app/Http/Controllers/PatientController.php:72
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -83,7 +83,7 @@ const indexForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\PatientController::index
-* @see app/Http/Controllers/PatientController.php:38
+* @see app/Http/Controllers/PatientController.php:72
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -94,7 +94,7 @@ indexForm.get = (args?: { current_team?: string | number } | [current_team: stri
 
 /**
 * @see \App\Http\Controllers\PatientController::index
-* @see app/Http/Controllers/PatientController.php:38
+* @see app/Http/Controllers/PatientController.php:72
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -112,7 +112,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::exportMethod
-* @see app/Http/Controllers/PatientImportExportController.php:27
+* @see app/Http/Controllers/PatientImportExportController.php:28
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/export'
 */
@@ -128,7 +128,7 @@ exportMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::exportMethod
-* @see app/Http/Controllers/PatientImportExportController.php:27
+* @see app/Http/Controllers/PatientImportExportController.php:28
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/export'
 */
@@ -160,7 +160,7 @@ exportMethod.url = (args?: { current_team?: string | number } | [current_team: s
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::exportMethod
-* @see app/Http/Controllers/PatientImportExportController.php:27
+* @see app/Http/Controllers/PatientImportExportController.php:28
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/export'
 */
@@ -171,7 +171,7 @@ exportMethod.get = (args?: { current_team?: string | number } | [current_team: s
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::exportMethod
-* @see app/Http/Controllers/PatientImportExportController.php:27
+* @see app/Http/Controllers/PatientImportExportController.php:28
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/export'
 */
@@ -182,7 +182,7 @@ exportMethod.head = (args?: { current_team?: string | number } | [current_team: 
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::exportMethod
-* @see app/Http/Controllers/PatientImportExportController.php:27
+* @see app/Http/Controllers/PatientImportExportController.php:28
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/export'
 */
@@ -193,7 +193,7 @@ const exportMethodForm = (args?: { current_team?: string | number } | [current_t
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::exportMethod
-* @see app/Http/Controllers/PatientImportExportController.php:27
+* @see app/Http/Controllers/PatientImportExportController.php:28
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/export'
 */
@@ -204,7 +204,7 @@ exportMethodForm.get = (args?: { current_team?: string | number } | [current_tea
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::exportMethod
-* @see app/Http/Controllers/PatientImportExportController.php:27
+* @see app/Http/Controllers/PatientImportExportController.php:28
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/export'
 */
@@ -222,7 +222,7 @@ exportMethod.form = exportMethodForm
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::importMethod
-* @see app/Http/Controllers/PatientImportExportController.php:82
+* @see app/Http/Controllers/PatientImportExportController.php:94
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/import'
 */
@@ -238,7 +238,7 @@ importMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::importMethod
-* @see app/Http/Controllers/PatientImportExportController.php:82
+* @see app/Http/Controllers/PatientImportExportController.php:94
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/import'
 */
@@ -270,7 +270,7 @@ importMethod.url = (args?: { current_team?: string | number } | [current_team: s
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::importMethod
-* @see app/Http/Controllers/PatientImportExportController.php:82
+* @see app/Http/Controllers/PatientImportExportController.php:94
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/import'
 */
@@ -281,7 +281,7 @@ importMethod.post = (args?: { current_team?: string | number } | [current_team: 
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::importMethod
-* @see app/Http/Controllers/PatientImportExportController.php:82
+* @see app/Http/Controllers/PatientImportExportController.php:94
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/import'
 */
@@ -292,7 +292,7 @@ const importMethodForm = (args?: { current_team?: string | number } | [current_t
 
 /**
 * @see \App\Http\Controllers\PatientImportExportController::importMethod
-* @see app/Http/Controllers/PatientImportExportController.php:82
+* @see app/Http/Controllers/PatientImportExportController.php:94
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/import'
 */
@@ -305,7 +305,7 @@ importMethod.form = importMethodForm
 
 /**
 * @see \App\Http\Controllers\PatientController::create
-* @see app/Http/Controllers/PatientController.php:68
+* @see app/Http/Controllers/PatientController.php:104
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/create'
 */
@@ -321,7 +321,7 @@ create.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientController::create
-* @see app/Http/Controllers/PatientController.php:68
+* @see app/Http/Controllers/PatientController.php:104
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/create'
 */
@@ -353,7 +353,7 @@ create.url = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\PatientController::create
-* @see app/Http/Controllers/PatientController.php:68
+* @see app/Http/Controllers/PatientController.php:104
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/create'
 */
@@ -364,7 +364,7 @@ create.get = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\PatientController::create
-* @see app/Http/Controllers/PatientController.php:68
+* @see app/Http/Controllers/PatientController.php:104
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/create'
 */
@@ -375,7 +375,7 @@ create.head = (args?: { current_team?: string | number } | [current_team: string
 
 /**
 * @see \App\Http\Controllers\PatientController::create
-* @see app/Http/Controllers/PatientController.php:68
+* @see app/Http/Controllers/PatientController.php:104
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/create'
 */
@@ -386,7 +386,7 @@ const createForm = (args?: { current_team?: string | number } | [current_team: s
 
 /**
 * @see \App\Http\Controllers\PatientController::create
-* @see app/Http/Controllers/PatientController.php:68
+* @see app/Http/Controllers/PatientController.php:104
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/create'
 */
@@ -397,7 +397,7 @@ createForm.get = (args?: { current_team?: string | number } | [current_team: str
 
 /**
 * @see \App\Http\Controllers\PatientController::create
-* @see app/Http/Controllers/PatientController.php:68
+* @see app/Http/Controllers/PatientController.php:104
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/create'
 */
@@ -415,7 +415,7 @@ create.form = createForm
 
 /**
 * @see \App\Http\Controllers\PatientController::store
-* @see app/Http/Controllers/PatientController.php:89
+* @see app/Http/Controllers/PatientController.php:125
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -431,7 +431,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientController::store
-* @see app/Http/Controllers/PatientController.php:89
+* @see app/Http/Controllers/PatientController.php:125
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -463,7 +463,7 @@ store.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\PatientController::store
-* @see app/Http/Controllers/PatientController.php:89
+* @see app/Http/Controllers/PatientController.php:125
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -474,7 +474,7 @@ store.post = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\PatientController::store
-* @see app/Http/Controllers/PatientController.php:89
+* @see app/Http/Controllers/PatientController.php:125
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -485,7 +485,7 @@ const storeForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\PatientController::store
-* @see app/Http/Controllers/PatientController.php:89
+* @see app/Http/Controllers/PatientController.php:125
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients'
 */
@@ -498,7 +498,7 @@ store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\PatientController::show
-* @see app/Http/Controllers/PatientController.php:153
+* @see app/Http/Controllers/PatientController.php:189
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -514,7 +514,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientController::show
-* @see app/Http/Controllers/PatientController.php:153
+* @see app/Http/Controllers/PatientController.php:189
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -547,7 +547,7 @@ show.url = (args: { current_team?: string | number, patient: number | { id: numb
 
 /**
 * @see \App\Http\Controllers\PatientController::show
-* @see app/Http/Controllers/PatientController.php:153
+* @see app/Http/Controllers/PatientController.php:189
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -558,7 +558,7 @@ show.get = (args: { current_team?: string | number, patient: number | { id: numb
 
 /**
 * @see \App\Http\Controllers\PatientController::show
-* @see app/Http/Controllers/PatientController.php:153
+* @see app/Http/Controllers/PatientController.php:189
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -569,7 +569,7 @@ show.head = (args: { current_team?: string | number, patient: number | { id: num
 
 /**
 * @see \App\Http\Controllers\PatientController::show
-* @see app/Http/Controllers/PatientController.php:153
+* @see app/Http/Controllers/PatientController.php:189
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -580,7 +580,7 @@ const showForm = (args: { current_team?: string | number, patient: number | { id
 
 /**
 * @see \App\Http\Controllers\PatientController::show
-* @see app/Http/Controllers/PatientController.php:153
+* @see app/Http/Controllers/PatientController.php:189
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -591,7 +591,7 @@ showForm.get = (args: { current_team?: string | number, patient: number | { id: 
 
 /**
 * @see \App\Http\Controllers\PatientController::show
-* @see app/Http/Controllers/PatientController.php:153
+* @see app/Http/Controllers/PatientController.php:189
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -609,7 +609,7 @@ show.form = showForm
 
 /**
 * @see \App\Http\Controllers\PatientController::edit
-* @see app/Http/Controllers/PatientController.php:163
+* @see app/Http/Controllers/PatientController.php:199
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/edit'
 */
@@ -625,7 +625,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientController::edit
-* @see app/Http/Controllers/PatientController.php:163
+* @see app/Http/Controllers/PatientController.php:199
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/edit'
 */
@@ -658,7 +658,7 @@ edit.url = (args: { current_team?: string | number, patient: number | { id: numb
 
 /**
 * @see \App\Http\Controllers\PatientController::edit
-* @see app/Http/Controllers/PatientController.php:163
+* @see app/Http/Controllers/PatientController.php:199
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/edit'
 */
@@ -669,7 +669,7 @@ edit.get = (args: { current_team?: string | number, patient: number | { id: numb
 
 /**
 * @see \App\Http\Controllers\PatientController::edit
-* @see app/Http/Controllers/PatientController.php:163
+* @see app/Http/Controllers/PatientController.php:199
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/edit'
 */
@@ -680,7 +680,7 @@ edit.head = (args: { current_team?: string | number, patient: number | { id: num
 
 /**
 * @see \App\Http\Controllers\PatientController::edit
-* @see app/Http/Controllers/PatientController.php:163
+* @see app/Http/Controllers/PatientController.php:199
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/edit'
 */
@@ -691,7 +691,7 @@ const editForm = (args: { current_team?: string | number, patient: number | { id
 
 /**
 * @see \App\Http\Controllers\PatientController::edit
-* @see app/Http/Controllers/PatientController.php:163
+* @see app/Http/Controllers/PatientController.php:199
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/edit'
 */
@@ -702,7 +702,7 @@ editForm.get = (args: { current_team?: string | number, patient: number | { id: 
 
 /**
 * @see \App\Http\Controllers\PatientController::edit
-* @see app/Http/Controllers/PatientController.php:163
+* @see app/Http/Controllers/PatientController.php:199
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/edit'
 */
@@ -720,7 +720,7 @@ edit.form = editForm
 
 /**
 * @see \App\Http\Controllers\PatientController::update
-* @see app/Http/Controllers/PatientController.php:174
+* @see app/Http/Controllers/PatientController.php:210
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -736,7 +736,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientController::update
-* @see app/Http/Controllers/PatientController.php:174
+* @see app/Http/Controllers/PatientController.php:210
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -769,7 +769,7 @@ update.url = (args: { current_team?: string | number, patient: number | { id: nu
 
 /**
 * @see \App\Http\Controllers\PatientController::update
-* @see app/Http/Controllers/PatientController.php:174
+* @see app/Http/Controllers/PatientController.php:210
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -780,7 +780,7 @@ update.patch = (args: { current_team?: string | number, patient: number | { id: 
 
 /**
 * @see \App\Http\Controllers\PatientController::update
-* @see app/Http/Controllers/PatientController.php:174
+* @see app/Http/Controllers/PatientController.php:210
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -796,7 +796,7 @@ const updateForm = (args: { current_team?: string | number, patient: number | { 
 
 /**
 * @see \App\Http\Controllers\PatientController::update
-* @see app/Http/Controllers/PatientController.php:174
+* @see app/Http/Controllers/PatientController.php:210
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -814,7 +814,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\PatientController::destroy
-* @see app/Http/Controllers/PatientController.php:186
+* @see app/Http/Controllers/PatientController.php:241
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -830,7 +830,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientController::destroy
-* @see app/Http/Controllers/PatientController.php:186
+* @see app/Http/Controllers/PatientController.php:241
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -863,7 +863,7 @@ destroy.url = (args: { current_team?: string | number, patient: number | { id: n
 
 /**
 * @see \App\Http\Controllers\PatientController::destroy
-* @see app/Http/Controllers/PatientController.php:186
+* @see app/Http/Controllers/PatientController.php:241
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -874,7 +874,7 @@ destroy.delete = (args: { current_team?: string | number, patient: number | { id
 
 /**
 * @see \App\Http\Controllers\PatientController::destroy
-* @see app/Http/Controllers/PatientController.php:186
+* @see app/Http/Controllers/PatientController.php:241
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -890,7 +890,7 @@ const destroyForm = (args: { current_team?: string | number, patient: number | {
 
 /**
 * @see \App\Http\Controllers\PatientController::destroy
-* @see app/Http/Controllers/PatientController.php:186
+* @see app/Http/Controllers/PatientController.php:241
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}'
 */
@@ -908,7 +908,7 @@ destroy.form = destroyForm
 
 /**
 * @see \App\Http\Controllers\PatientController::restore
-* @see app/Http/Controllers/PatientController.php:198
+* @see app/Http/Controllers/PatientController.php:253
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/restore'
 */
@@ -924,7 +924,7 @@ restore.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientController::restore
-* @see app/Http/Controllers/PatientController.php:198
+* @see app/Http/Controllers/PatientController.php:253
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/restore'
 */
@@ -957,7 +957,7 @@ restore.url = (args: { current_team?: string | number, patient: number | { id: n
 
 /**
 * @see \App\Http\Controllers\PatientController::restore
-* @see app/Http/Controllers/PatientController.php:198
+* @see app/Http/Controllers/PatientController.php:253
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/restore'
 */
@@ -968,7 +968,7 @@ restore.patch = (args: { current_team?: string | number, patient: number | { id:
 
 /**
 * @see \App\Http\Controllers\PatientController::restore
-* @see app/Http/Controllers/PatientController.php:198
+* @see app/Http/Controllers/PatientController.php:253
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/restore'
 */
@@ -984,7 +984,7 @@ const restoreForm = (args: { current_team?: string | number, patient: number | {
 
 /**
 * @see \App\Http\Controllers\PatientController::restore
-* @see app/Http/Controllers/PatientController.php:198
+* @see app/Http/Controllers/PatientController.php:253
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/restore'
 */
@@ -1002,7 +1002,7 @@ restore.form = restoreForm
 
 /**
 * @see \App\Http\Controllers\PatientController::forceDelete
-* @see app/Http/Controllers/PatientController.php:210
+* @see app/Http/Controllers/PatientController.php:265
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/force'
 */
@@ -1018,7 +1018,7 @@ forceDelete.definition = {
 
 /**
 * @see \App\Http\Controllers\PatientController::forceDelete
-* @see app/Http/Controllers/PatientController.php:210
+* @see app/Http/Controllers/PatientController.php:265
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/force'
 */
@@ -1051,7 +1051,7 @@ forceDelete.url = (args: { current_team?: string | number, patient: number | { i
 
 /**
 * @see \App\Http\Controllers\PatientController::forceDelete
-* @see app/Http/Controllers/PatientController.php:210
+* @see app/Http/Controllers/PatientController.php:265
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/force'
 */
@@ -1062,7 +1062,7 @@ forceDelete.delete = (args: { current_team?: string | number, patient: number | 
 
 /**
 * @see \App\Http\Controllers\PatientController::forceDelete
-* @see app/Http/Controllers/PatientController.php:210
+* @see app/Http/Controllers/PatientController.php:265
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/force'
 */
@@ -1078,7 +1078,7 @@ const forceDeleteForm = (args: { current_team?: string | number, patient: number
 
 /**
 * @see \App\Http\Controllers\PatientController::forceDelete
-* @see app/Http/Controllers/PatientController.php:210
+* @see app/Http/Controllers/PatientController.php:265
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/patients/{patient}/force'
 */

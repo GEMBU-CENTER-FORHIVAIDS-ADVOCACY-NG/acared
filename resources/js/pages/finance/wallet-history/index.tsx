@@ -50,6 +50,12 @@ import WalletHistory, {
 } from '@/routes/finance/wallet-history';
 
 type PatientOption = { slug: string; label: string; wallet: number };
+type SetBalanceEntry = {
+    slug: string;
+    label: string;
+    currentWallet: number;
+    wallet: string;
+};
 type Method = { id: number; name: string };
 type Coupon = {
     id: number;
@@ -147,12 +153,14 @@ export default function WalletHistoryIndex({
     methods,
     coupons,
     filters,
+    canSetWalletBalance,
 }: {
     histories: Paginator;
     stats: Stats;
     methods: Method[];
     coupons: Coupon[];
     filters: Filters;
+    canSetWalletBalance: boolean;
 }) {
     const { currentTeam } = usePage().props;
     const team = currentTeam?.slug ?? '';
@@ -234,6 +242,31 @@ export default function WalletHistoryIndex({
         typeof setTimeout
     > | null>(null);
     const transferToDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(
+        null,
+    );
+
+    // Set exact wallet balance modal state (administrators only)
+    const [setBalanceOpen, setSetBalanceOpen] = useState(false);
+    const [setBalanceEntries, setSetBalanceEntries] = useState<
+        SetBalanceEntry[]
+    >([]);
+    const [setBalanceSearchQuery, setSetBalanceSearchQuery] = useState('');
+    const [setBalanceSearchResults, setSetBalanceSearchResults] = useState<
+        PatientOption[]
+    >([]);
+    const [setBalanceSearchOpen, setSetBalanceSearchOpen] = useState(false);
+    const [setBalanceSearchLoading, setSetBalanceSearchLoading] =
+        useState(false);
+    const [setBalanceError, setSetBalanceError] = useState<string | null>(
+        null,
+    );
+    const [setBalanceFieldErrors, setSetBalanceFieldErrors] = useState<
+        Record<string, string>
+    >({});
+    const [setBalanceProcessing, setSetBalanceProcessing] = useState(false);
+    const setBalanceInputRef = useRef<HTMLInputElement>(null);
+    const setBalanceContainerRef = useRef<HTMLDivElement>(null);
+    const setBalanceDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(
         null,
     );
 
@@ -425,6 +458,8 @@ export default function WalletHistoryIndex({
                 clearTimeout(transferFromDebounceRef.current);
             if (transferToDebounceRef.current)
                 clearTimeout(transferToDebounceRef.current);
+            if (setBalanceDebounceRef.current)
+                clearTimeout(setBalanceDebounceRef.current);
         };
     }, []);
 
@@ -508,6 +543,21 @@ export default function WalletHistoryIndex({
         return () => document.removeEventListener('mousedown', handleClick);
     }, [transferToSearchOpen]);
 
+    useEffect(() => {
+        if (!setBalanceSearchOpen) return;
+        const handleClick = (event: MouseEvent) => {
+            if (
+                setBalanceContainerRef.current &&
+                !setBalanceContainerRef.current.contains(
+                    event.target as Node,
+                )
+            )
+                setSetBalanceSearchOpen(false);
+        };
+        document.addEventListener('mousedown', handleClick);
+        return () => document.removeEventListener('mousedown', handleClick);
+    }, [setBalanceSearchOpen]);
+
     const getTransferFromLabel = useCallback(
         (slug: string) => {
             if (!slug) return '';
@@ -589,6 +639,115 @@ export default function WalletHistoryIndex({
                     setTransferOpen(false);
                 },
                 onFinish: () => setTransferProcessing(false),
+            },
+        );
+    };
+
+    const searchSetBalancePatients = useCallback(
+        (query: string) => {
+            if (setBalanceDebounceRef.current)
+                clearTimeout(setBalanceDebounceRef.current);
+            if (!query.trim()) {
+                setSetBalanceSearchResults([]);
+                return;
+            }
+            setSetBalanceSearchLoading(true);
+            setBalanceDebounceRef.current = setTimeout(() => {
+                fetch(
+                    WalletHistory.patients.search.url(team, {
+                        query: { q: query },
+                    }),
+                    { headers: { 'X-Requested-With': 'XMLHttpRequest' } },
+                )
+                    .then((res) => res.json())
+                    .then((results) => {
+                        setSetBalanceSearchResults(results);
+                        setSetBalanceSearchLoading(false);
+                    })
+                    .catch(() => setSetBalanceSearchLoading(false));
+            }, 300);
+        },
+        [team],
+    );
+
+    const parseSetBalanceAmount = (value: string): number | null => {
+        if (value.trim() === '') return null;
+        const amount = Number(value);
+        return Number.isFinite(amount) ? Math.round(amount * 100) / 100 : null;
+    };
+
+    const addSetBalancePatient = (patient: PatientOption) => {
+        setSetBalanceEntries((current) =>
+            current.some((entry) => entry.slug === patient.slug)
+                ? current
+                : [
+                      ...current,
+                      {
+                          slug: patient.slug,
+                          label: patient.label,
+                          currentWallet: patient.wallet,
+                          wallet: '',
+                      },
+                  ],
+        );
+        setSetBalanceSearchQuery('');
+        setSetBalanceSearchResults([]);
+        setSetBalanceSearchOpen(false);
+    };
+
+    const setBalanceEntriesInvalid = setBalanceEntries.some(
+        (entry) => parseSetBalanceAmount(entry.wallet) === null,
+    );
+
+    const openSetBalance = () => {
+        setSetBalanceEntries([]);
+        setSetBalanceSearchQuery('');
+        setSetBalanceSearchResults([]);
+        setSetBalanceError(null);
+        setSetBalanceFieldErrors({});
+        setSetBalanceOpen(true);
+    };
+
+    const submitSetBalance = () => {
+        if (setBalanceProcessing) return;
+        setSetBalanceError(null);
+        setSetBalanceFieldErrors({});
+
+        if (setBalanceEntries.length === 0) {
+            setSetBalanceFieldErrors({
+                patient_id: 'Select at least one patient.',
+            });
+            return;
+        }
+        if (setBalanceEntriesInvalid) {
+            setSetBalanceError(
+                'Enter an exact wallet balance for every selected patient.',
+            );
+            return;
+        }
+
+        setSetBalanceProcessing(true);
+        router.post(
+            WalletHistory.setBalance.bulk.url(team),
+            {
+                wallets: setBalanceEntries.map((entry) => ({
+                    patient_id: entry.slug,
+                    wallet: parseSetBalanceAmount(entry.wallet),
+                })),
+            },
+            {
+                preserveScroll: true,
+                onError: (errors: Record<string, string>) => {
+                    setSetBalanceFieldErrors(errors);
+                    setSetBalanceError(
+                        Object.values(errors)[0] ?? 'Something went wrong.',
+                    );
+                },
+                onSuccess: () => {
+                    setSetBalanceFieldErrors({});
+                    setSetBalanceOpen(false);
+                },
+                onFinish: () => setSetBalanceProcessing(false),
             },
         );
     };
@@ -805,6 +964,12 @@ export default function WalletHistoryIndex({
                         description="Review deposits, withdrawals, payment methods, and patient balances."
                     />
                     <div className="flex items-center gap-2">
+                        {canSetWalletBalance && (
+                            <Button variant="outline" onClick={openSetBalance}>
+                                <Calculator className="mr-2 h-4 w-4" />
+                                Set balance
+                            </Button>
+                        )}
                         <Button
                             variant="outline"
                             onClick={() => {
@@ -2239,6 +2404,250 @@ export default function WalletHistoryIndex({
                                 {transferProcessing
                                     ? 'Transferring...'
                                     : 'Confirm transfer'}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Set exact wallet balance modal (administrators only) */}
+            {canSetWalletBalance && setBalanceOpen && (
+                <div
+                    className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+                    role="dialog"
+                    aria-modal="true"
+                >
+                    <div className="w-full max-w-lg rounded-lg bg-background p-6 shadow-xl">
+                        <div className="mb-4 flex items-center justify-between">
+                            <h2 className="text-lg font-semibold">
+                                Set exact wallet balance
+                            </h2>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setSetBalanceOpen(false)}
+                            >
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        <p className="mb-4 text-sm text-muted-foreground">
+                            Search and add patients, then set each
+                            patient&apos;s exact balance. The difference for
+                            each wallet is recorded as an Adjustment.
+                        </p>
+
+                        <div
+                            className="space-y-2"
+                            ref={(el) => {
+                                setBalanceContainerRef.current = el;
+                            }}
+                        >
+                            <Label htmlFor="set-balance-patient">
+                                Add patient{' '}
+                                <span className="text-destructive">*</span>
+                            </Label>
+                            <div className="relative">
+                                <Input
+                                    id="set-balance-patient"
+                                    ref={(el) => {
+                                        setBalanceInputRef.current = el;
+                                    }}
+                                    placeholder="Search by hospital no or name to add..."
+                                    value={setBalanceSearchQuery}
+                                    onClick={() => {
+                                        setSetBalanceSearchOpen(true);
+                                    }}
+                                    onChange={(event) => {
+                                        const value = event.target.value;
+                                        setSetBalanceSearchQuery(value);
+                                        searchSetBalancePatients(value);
+                                        setSetBalanceSearchOpen(true);
+                                    }}
+                                />
+                                {setBalanceSearchOpen && (
+                                        <div className="absolute right-0 left-0 z-50 mt-1 max-h-60 overflow-auto rounded-md border bg-popover shadow-lg">
+                                            {setBalanceSearchLoading && (
+                                                <div className="px-3 py-2 text-xs text-muted-foreground">
+                                                    Searching…
+                                                </div>
+                                            )}
+                                            {!setBalanceSearchLoading &&
+                                                setBalanceSearchResults.length ===
+                                                    0 &&
+                                                setBalanceSearchQuery?.trim() && (
+                                                    <div className="px-3 py-2 text-xs text-muted-foreground">
+                                                        No patients found.
+                                                    </div>
+                                                )}
+                                            {setBalanceSearchResults.map(
+                                                (patient) => (
+                                                    <button
+                                                        key={patient.slug}
+                                                        type="button"
+                                                        className="w-full px-3 py-2 text-left text-sm hover:bg-accent"
+                                                        onClick={() =>
+                                                            addSetBalancePatient(
+                                                                patient,
+                                                            )
+                                                        }
+                                                    >
+                                                        {patient.label} · ₦
+                                                        {patient.wallet.toLocaleString()}
+                                                    </button>
+                                                ),
+                                            )}
+                                        </div>
+                                    )}
+                            </div>
+                            <InputError
+                                message={setBalanceFieldErrors.patient_id}
+                            />
+                            <InputError
+                                message={setBalanceFieldErrors.wallets}
+                            />
+                        </div>
+
+                        {setBalanceEntries.length > 0 && (
+                            <div className="mt-4 max-h-80 space-y-3 overflow-y-auto">
+                                {setBalanceEntries.map((entry, index) => {
+                                    const target = parseSetBalanceAmount(
+                                        entry.wallet,
+                                    );
+                                    const adjustment =
+                                        target === null
+                                            ? null
+                                            : Math.round(
+                                                  (target -
+                                                      entry.currentWallet) *
+                                                      100,
+                                              ) / 100;
+
+                                    return (
+                                        <div
+                                            key={entry.slug}
+                                            className="space-y-2 rounded-md border p-3"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-sm font-medium">
+                                                        {entry.label}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Current:{' '}
+                                                        ₦
+                                                        {entry.currentWallet.toLocaleString()}
+                                                    </p>
+                                                </div>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-7 w-7 shrink-0"
+                                                    aria-label={`Remove ${entry.label}`}
+                                                    onClick={() =>
+                                                        setSetBalanceEntries(
+                                                            (current) =>
+                                                                current.filter(
+                                                                    (item) =>
+                                                                        item.slug !==
+                                                                        entry.slug,
+                                                                ),
+                                                        )
+                                                    }
+                                                >
+                                                    <X className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label
+                                                    htmlFor={`set-balance-wallet-${entry.slug}`}
+                                                >
+                                                    Exact wallet balance (₦)
+                                                </Label>
+                                                <Input
+                                                    id={`set-balance-wallet-${entry.slug}`}
+                                                    type="number"
+                                                    step="0.01"
+                                                    placeholder="0.00"
+                                                    value={entry.wallet}
+                                                    onChange={(event) =>
+                                                        setSetBalanceEntries(
+                                                            (current) =>
+                                                                current.map(
+                                                                    (item) =>
+                                                                        item.slug ===
+                                                                        entry.slug
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  wallet:
+                                                                                      event
+                                                                                          .target
+                                                                                          .value,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                        )
+                                                    }
+                                                />
+                                                {adjustment !== null && (
+                                                    <p className="text-xs text-emerald-700 dark:text-emerald-400">
+                                                        {adjustment > 0
+                                                            ? `Adjustment: credit ₦${adjustment.toLocaleString()}`
+                                                            : adjustment < 0
+                                                              ? `Adjustment: debit ₦${Math.abs(adjustment).toLocaleString()}`
+                                                              : 'No change — balance is already at this amount.'}
+                                                    </p>
+                                                )}
+                                                <InputError
+                                                    message={
+                                                        setBalanceFieldErrors[
+                                                            `wallets.${index}.wallet`
+                                                        ]
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                                <p className="text-xs text-muted-foreground">
+                                    Use a negative value to set a negative
+                                    balance.
+                                </p>
+                            </div>
+                        )}
+
+                        {setBalanceError && (
+                            <div className="mt-3">
+                                <AlertError
+                                    errors={[setBalanceError]}
+                                    title="Unable to set wallet balance"
+                                />
+                            </div>
+                        )}
+
+                        <div className="mt-4 flex justify-end gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={setBalanceProcessing}
+                                onClick={() => setSetBalanceOpen(false)}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={submitSetBalance}
+                                disabled={
+                                    setBalanceProcessing ||
+                                    setBalanceEntries.length === 0 ||
+                                    setBalanceEntriesInvalid
+                                }
+                            >
+                                {setBalanceProcessing
+                                    ? 'Setting...'
+                                    : setBalanceEntries.length > 1
+                                      ? `Set ${setBalanceEntries.length} balances`
+                                      : 'Confirm set balance'}
                             </Button>
                         </div>
                     </div>

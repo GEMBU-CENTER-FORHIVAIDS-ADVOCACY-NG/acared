@@ -35,6 +35,13 @@ type PatientFormFieldsProps = {
     errors: Record<string, string | undefined>;
     onStateChange: (stateId: string) => void;
     onGenderChange: (gender: string) => void;
+    /**
+     * Whether the hospital number is read-only. It is auto-generated (and
+     * read-only) when registering a patient; pass false on the edit form
+     * so the number can be corrected, which also rewrites the
+     * `patient_id` foreign keys pointing at it.
+     */
+    slugReadOnly?: boolean;
 };
 
 export default function PatientFormFields({
@@ -43,6 +50,7 @@ export default function PatientFormFields({
     errors,
     onStateChange,
     onGenderChange,
+    slugReadOnly = true,
 }: PatientFormFieldsProps) {
     const lgas = options.lgas.filter(
         (lga) => lga.stateId === Number(values.state_id),
@@ -60,7 +68,7 @@ export default function PatientFormFields({
                             id="slug"
                             name="slug"
                             defaultValue={values.slug ?? ''}
-                            readOnly
+                            readOnly={slugReadOnly}
                             required
                             data-test="patient-slug"
                         />

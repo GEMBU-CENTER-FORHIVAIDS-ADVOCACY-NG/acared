@@ -286,3 +286,129 @@ test('the laboratory investigation report lists submitted requests', function ()
             ->where('laboratories.data.0.status', 'submitted')
         );
 });
+
+test('pending tests of a paid request can be null-submitted with a refund', function () {
+    $user = User::factory()->create();
+    $patient = laboratoryPatient($user);
+    ['test' => $test] = laboratoryCatalog($user);
+
+    $laboratory = Laboratory::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'doctor_id' => $user->getKey(),
+        'status' => 'paid',
+        'total' => 3000,
+    ]);
+
+    $completedLine = Line::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'user_id' => $user->getKey(),
+        'lineable_type' => Laboratory::class,
+        'lineable_id' => $laboratory->getKey(),
+        'price_list_id' => $test->getKey(),
+        'quantity' => 1,
+        'unitPrice' => 1500,
+        'results' => 'Positive',
+    ]);
+
+    $pendingLine = Line::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'user_id' => $user->getKey(),
+        'lineable_type' => Laboratory::class,
+        'lineable_id' => $laboratory->getKey(),
+        'price_list_id' => $test->getKey(),
+        'quantity' => 1,
+        'unitPrice' => 1500,
+        'results' => null,
+    ]);
+
+    $this->actingAs($user)
+        ->post(laboratoryTeamUrl($user, '/'.$laboratory->getKey().'/cancel'), [
+            'refund_line_ids' => [$pendingLine->getKey()],
+        ])
+        ->assertRedirect(laboratoryTeamUrl($user));
+
+    $cancelLaboratory = Laboratory::query()->where('status', 'cancel')->sole();
+
+    expect($laboratory->fresh()->status)->toBe('paid')
+        ->and((float) $laboratory->fresh()->total)->toBe(1500.0)
+        ->and($laboratory->lines()->count())->toBe(1)
+        ->and($laboratory->lines()->first()->getKey())->toBe($completedLine->getKey())
+        ->and((float) $cancelLaboratory->total)->toBe(-1500.0)
+        ->and($cancelLaboratory->lines()->count())->toBe(1)
+        ->and((float) $cancelLaboratory->lines()->first()->unitPrice)->toBe(-1500.0)
+        ->and((float) $cancelLaboratory->billings()->first()->total)->toBe(-1500.0);
+});
+
+test('null-submitting every pending test marks the paid request cancelled', function () {
+    $user = User::factory()->create();
+    $patient = laboratoryPatient($user);
+    ['test' => $test] = laboratoryCatalog($user);
+
+    $laboratory = Laboratory::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'doctor_id' => $user->getKey(),
+        'status' => 'paid',
+        'total' => 1500,
+    ]);
+
+    $pendingLine = Line::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'user_id' => $user->getKey(),
+        'lineable_type' => Laboratory::class,
+        'lineable_id' => $laboratory->getKey(),
+        'price_list_id' => $test->getKey(),
+        'quantity' => 1,
+        'unitPrice' => 1500,
+        'results' => null,
+    ]);
+
+    $this->actingAs($user)
+        ->post(laboratoryTeamUrl($user, '/'.$laboratory->getKey().'/cancel'), [
+            'refund_line_ids' => [$pendingLine->getKey()],
+        ])
+        ->assertRedirect(laboratoryTeamUrl($user));
+
+    expect($laboratory->fresh()->status)->toBe('cancelled')
+        ->and((float) $laboratory->fresh()->total)->toBe(0.0)
+        ->and($laboratory->lines()->count())->toBe(0);
+});
+
+test('an unpaid laboratory request cannot be cancelled', function () {
+    $user = User::factory()->create();
+    $patient = laboratoryPatient($user);
+    ['test' => $test] = laboratoryCatalog($user);
+
+    $laboratory = Laboratory::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'doctor_id' => $user->getKey(),
+        'status' => 'pending',
+        'total' => 1500,
+    ]);
+
+    $line = Line::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'user_id' => $user->getKey(),
+        'lineable_type' => Laboratory::class,
+        'lineable_id' => $laboratory->getKey(),
+        'price_list_id' => $test->getKey(),
+        'quantity' => 1,
+        'unitPrice' => 1500,
+        'results' => null,
+    ]);
+
+    $this->actingAs($user)
+        ->post(laboratoryTeamUrl($user, '/'.$laboratory->getKey().'/cancel'), [
+            'refund_line_ids' => [$line->getKey()],
+        ])
+        ->assertStatus(422);
+
+    expect($laboratory->fresh()->status)->toBe('pending')
+        ->and($laboratory->lines()->count())->toBe(1);
+});

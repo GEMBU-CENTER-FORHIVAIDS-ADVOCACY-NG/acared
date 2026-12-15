@@ -94,6 +94,7 @@ class WalletHistoryController extends Controller
                     'patientId' => $coupon->patient_id,
                 ]),
             'filters' => $filters,
+            'canSetWalletBalance' => $request->user()?->can('adjust wallet') ?? false,
         ]);
     }
 
@@ -438,6 +439,162 @@ class WalletHistoryController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Wallet balance transferred successfully.']);
 
         return to_route('finance.wallet-history.index', $request->user()->currentTeam->slug);
+    }
+
+    /**
+     * Set a patient's wallet balance to an exact amount.
+     *
+     * Restricted to users with the "adjust wallet" permission. The
+     * difference between the current and target balances is recorded as
+     * a single Adjustment wallet history row, without billing, payment,
+     * or line records (like a transfer).
+     */
+    public function setBalance(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->can('adjust wallet'), 403);
+
+        $teamId = $request->user()->currentTeam->getKey();
+        $userId = $request->user()->getKey();
+        $data = $request->validate([
+            'patient_id' => ['required', 'string', Rule::exists('patients', 'slug')->where('team_id', $teamId)],
+            'wallet' => ['required', 'numeric'],
+        ]);
+
+        $adjustmentMethod = $this->adjustmentMethod($teamId);
+
+        $applied = DB::transaction(fn (): bool => $this->applyExactBalance(
+            patientSlug: $data['patient_id'],
+            targetBalance: round((float) $data['wallet'], 2),
+            teamId: $teamId,
+            userId: $userId,
+            adjustmentMethod: $adjustmentMethod,
+        ));
+
+        if (! $applied) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'The wallet balance is already set to that amount.']);
+
+            return back();
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Wallet balance set successfully.']);
+
+        return to_route('finance.wallet-history.index', $request->user()->currentTeam->slug);
+    }
+
+    /**
+     * Set exact wallet balances for several patients at once.
+     *
+     * Each wallet gets its own exact amount; wallets already at the
+     * requested amount are skipped without a ledger row. Restricted to
+     * users with the "adjust wallet" permission, like setBalance().
+     */
+    public function setBalanceBulk(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->can('adjust wallet'), 403);
+
+        $teamId = $request->user()->currentTeam->getKey();
+        $userId = $request->user()->getKey();
+        $data = $request->validate([
+            'wallets' => ['required', 'array', 'min:1', 'max:100'],
+            'wallets.*.patient_id' => [
+                'required',
+                'string',
+                'distinct',
+                Rule::exists('patients', 'slug')->where('team_id', $teamId),
+            ],
+            'wallets.*.wallet' => ['required', 'numeric'],
+        ]);
+
+        $adjustmentMethod = $this->adjustmentMethod($teamId);
+
+        [$applied, $skipped] = DB::transaction(function () use ($data, $teamId, $userId, $adjustmentMethod): array {
+            $applied = 0;
+            $skipped = 0;
+
+            foreach ($data['wallets'] as $wallet) {
+                if ($this->applyExactBalance(
+                    patientSlug: $wallet['patient_id'],
+                    targetBalance: round((float) $wallet['wallet'], 2),
+                    teamId: $teamId,
+                    userId: $userId,
+                    adjustmentMethod: $adjustmentMethod,
+                )) {
+                    $applied++;
+                } else {
+                    $skipped++;
+                }
+            }
+
+            return [$applied, $skipped];
+        });
+
+        if ($applied === 0) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'All of the selected wallets are already set to the requested amounts.']);
+
+            return back();
+        }
+
+        $message = $applied === 1
+            ? 'Wallet balance set for 1 patient.'
+            : "Wallet balances set for {$applied} patients.";
+
+        if ($skipped > 0) {
+            $message .= " {$skipped} already at the requested amount and skipped.";
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return to_route('finance.wallet-history.index', $request->user()->currentTeam->slug);
+    }
+
+    /**
+     * Ensure an "Adjustment" method exists for this team.
+     */
+    private function adjustmentMethod(int $teamId): Method
+    {
+        return Method::firstOrCreate(
+            ['team_id' => $teamId, 'name' => 'Adjustment'],
+            ['name' => 'Adjustment'],
+        );
+    }
+
+    /**
+     * Set one patient's wallet to the exact target balance and record the
+     * difference as an Adjustment ledger row.
+     *
+     * Returns false when the balance is already at the target, in which
+     * case nothing is recorded. Must be called inside a transaction.
+     */
+    private function applyExactBalance(string $patientSlug, float $targetBalance, int $teamId, int $userId, Method $adjustmentMethod): bool
+    {
+        $patient = Patient::query()
+            ->where('slug', $patientSlug)
+            ->where('team_id', $teamId)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $adjustment = round($targetBalance - (float) $patient->wallet, 2);
+
+        if ($adjustment === 0.0) {
+            return false;
+        }
+
+        $patient->update(['wallet' => $targetBalance]);
+
+        // Create the wallet history record for the difference without
+        // triggering the observer, since the balance is set directly above.
+        WalletHistory::withoutEvents(function () use ($adjustment, $patient, $teamId, $userId, $adjustmentMethod): void {
+            WalletHistory::create([
+                'team_id' => $teamId,
+                'patient_id' => $patient->slug,
+                'user_id' => $userId,
+                'method_id' => $adjustmentMethod->id,
+                'credit' => $adjustment > 0 ? $adjustment : 0,
+                'debit' => $adjustment < 0 ? abs($adjustment) : 0,
+            ]);
+        });
+
+        return true;
     }
 
     /**

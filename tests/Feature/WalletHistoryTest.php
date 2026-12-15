@@ -5,7 +5,10 @@ use App\Models\Method;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\WalletHistory;
+use App\Support\PermissionRegistrar;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 test('the wallet history defaults to today when no date filter is provided', function () {
     $user = User::factory()->create();
@@ -249,4 +252,253 @@ test('a legacy wallet billing shows its method without linked payments', functio
             ->where('billing.method', 'Transfer')
             ->has('billing.payments', 0)
         );
+});
+
+function walletAdminUser(): User
+{
+    $user = User::factory()->create();
+    $role = Role::firstOrCreate(['name' => 'Administrator']);
+    $role->givePermissionTo([
+        Permission::firstOrCreate(['name' => 'view finance']),
+        Permission::firstOrCreate(['name' => 'adjust wallet']),
+    ]);
+    $user->assignRole($role);
+
+    return $user;
+}
+
+test('an administrator can set the exact wallet balance', function () {
+    $user = walletAdminUser();
+    $team = $user->currentTeam;
+    $patient = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 1000]);
+
+    $this->actingAs($user)
+        ->get('/'.$team->slug.'/finance/wallet-history')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('canSetWalletBalance', true),
+        );
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance', [
+            'patient_id' => $patient->slug,
+            'wallet' => 2500,
+        ])
+        ->assertRedirect('/'.$team->slug.'/finance/wallet-history');
+
+    $history = WalletHistory::query()
+        ->where('patient_id', $patient->slug)
+        ->sole();
+
+    expect((float) $patient->fresh()->wallet)->toBe(2500.0)
+        ->and((float) $history->credit)->toBe(1500.0)
+        ->and((float) $history->debit)->toBe(0.0)
+        ->and($history->method->name)->toBe('Adjustment');
+});
+
+test('an administrator can set a negative exact wallet balance', function () {
+    $user = walletAdminUser();
+    $team = $user->currentTeam;
+    $patient = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 1000]);
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance', [
+            'patient_id' => $patient->slug,
+            'wallet' => -500,
+        ])
+        ->assertRedirect('/'.$team->slug.'/finance/wallet-history');
+
+    $history = WalletHistory::query()
+        ->where('patient_id', $patient->slug)
+        ->sole();
+
+    expect((float) $patient->fresh()->wallet)->toBe(-500.0)
+        ->and((float) $history->credit)->toBe(0.0)
+        ->and((float) $history->debit)->toBe(1500.0)
+        ->and($history->method->name)->toBe('Adjustment');
+});
+
+test('setting the wallet balance to its current value records no adjustment', function () {
+    $user = walletAdminUser();
+    $team = $user->currentTeam;
+    $patient = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 1000]);
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance', [
+            'patient_id' => $patient->slug,
+            'wallet' => 1000,
+        ])
+        ->assertRedirect();
+
+    expect((float) $patient->fresh()->wallet)->toBe(1000.0)
+        ->and(WalletHistory::query()->where('patient_id', $patient->slug)->count())->toBe(0);
+});
+
+test('users without the adjust wallet permission cannot set the exact wallet balance', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+    $patient = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 1000]);
+
+    $this->actingAs($user)
+        ->get('/'.$team->slug.'/finance/wallet-history')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('canSetWalletBalance', false),
+        );
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance', [
+            'patient_id' => $patient->slug,
+            'wallet' => 2500,
+        ])
+        ->assertForbidden();
+
+    expect((float) $patient->fresh()->wallet)->toBe(1000.0)
+        ->and(WalletHistory::query()->where('patient_id', $patient->slug)->count())->toBe(0);
+});
+
+test('a non-administrator role granted the adjust wallet permission can set the exact wallet balance', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+    $adjustWallet = Permission::query()->where('name', 'adjust wallet')->sole();
+    $cashierRole = Role::firstOrCreate(['name' => 'Cashier']);
+    $cashierRole->givePermissionTo([
+        Permission::firstOrCreate(['name' => 'view finance']),
+        $adjustWallet,
+    ]);
+    $user->assignRole($cashierRole);
+
+    $patient = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 1000]);
+
+    $this->actingAs($user)
+        ->get('/'.$team->slug.'/finance/wallet-history')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('canSetWalletBalance', true),
+        );
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance/bulk', [
+            'wallets' => [
+                ['patient_id' => $patient->slug, 'wallet' => 2500],
+            ],
+        ])
+        ->assertRedirect('/'.$team->slug.'/finance/wallet-history');
+
+    expect((float) $patient->fresh()->wallet)->toBe(2500.0)
+        ->and((float) WalletHistory::query()->where('patient_id', $patient->slug)->sole()->credit)->toBe(1500.0);
+});
+
+test('an administrator can set exact balances for multiple wallets at once', function () {
+    $user = walletAdminUser();
+    $team = $user->currentTeam;
+    $first = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 1000]);
+    $second = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 500]);
+    $unchanged = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 300]);
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance/bulk', [
+            'wallets' => [
+                ['patient_id' => $first->slug, 'wallet' => 2500],
+                ['patient_id' => $second->slug, 'wallet' => -200],
+                ['patient_id' => $unchanged->slug, 'wallet' => 300],
+            ],
+        ])
+        ->assertRedirect('/'.$team->slug.'/finance/wallet-history');
+
+    $firstHistory = WalletHistory::query()->where('patient_id', $first->slug)->sole();
+    $secondHistory = WalletHistory::query()->where('patient_id', $second->slug)->sole();
+
+    expect((float) $first->fresh()->wallet)->toBe(2500.0)
+        ->and((float) $firstHistory->credit)->toBe(1500.0)
+        ->and((float) $firstHistory->debit)->toBe(0.0)
+        ->and($firstHistory->method->name)->toBe('Adjustment')
+        ->and((float) $second->fresh()->wallet)->toBe(-200.0)
+        ->and((float) $secondHistory->credit)->toBe(0.0)
+        ->and((float) $secondHistory->debit)->toBe(700.0)
+        ->and((float) $unchanged->fresh()->wallet)->toBe(300.0)
+        ->and(WalletHistory::query()->where('patient_id', $unchanged->slug)->count())->toBe(0);
+});
+
+test('bulk setting balances that are already correct records nothing', function () {
+    $user = walletAdminUser();
+    $team = $user->currentTeam;
+    $patient = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 1000]);
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance/bulk', [
+            'wallets' => [
+                ['patient_id' => $patient->slug, 'wallet' => 1000],
+            ],
+        ])
+        ->assertRedirect();
+
+    expect((float) $patient->fresh()->wallet)->toBe(1000.0)
+        ->and(WalletHistory::query()->where('patient_id', $patient->slug)->count())->toBe(0);
+});
+
+test('bulk setting balances rejects duplicate patients', function () {
+    $user = walletAdminUser();
+    $team = $user->currentTeam;
+    $patient = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 1000]);
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance/bulk', [
+            'wallets' => [
+                ['patient_id' => $patient->slug, 'wallet' => 2500],
+                ['patient_id' => $patient->slug, 'wallet' => 3000],
+            ],
+        ])
+        ->assertSessionHasErrors('wallets.1.patient_id');
+
+    expect((float) $patient->fresh()->wallet)->toBe(1000.0)
+        ->and(WalletHistory::query()->where('patient_id', $patient->slug)->count())->toBe(0);
+});
+
+test('users without the adjust wallet permission cannot set balances for multiple wallets at once', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+    $patient = Patient::factory()->create(['team_id' => $team->getKey(), 'wallet' => 1000]);
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance/bulk', [
+            'wallets' => [
+                ['patient_id' => $patient->slug, 'wallet' => 2500],
+            ],
+        ])
+        ->assertForbidden();
+
+    expect((float) $patient->fresh()->wallet)->toBe(1000.0)
+        ->and(WalletHistory::query()->where('patient_id', $patient->slug)->count())->toBe(0);
+});
+
+test('the adjust wallet permission is grouped under wallet on the roles page', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+
+    expect(app(PermissionRegistrar::class)->extractResourceFromPermission('adjust wallet'))
+        ->toBe('wallet');
+
+    $this->actingAs($user)
+        ->get('/settings/roles')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('groupedPermissions', fn ($groups) => collect($groups)
+                ->contains(fn ($group) => ($group['resource'] ?? null) === 'wallet'
+                    && collect($group['permissions'])->contains(
+                        fn ($permission) => ($permission['name'] ?? null) === 'adjust wallet'
+                    ))),
+        );
+});
+
+test('setting the wallet balance validates the patient and amount', function () {
+    $user = walletAdminUser();
+    $team = $user->currentTeam;
+
+    $this->actingAs($user)
+        ->post('/'.$team->slug.'/finance/wallet-history/set-balance', [
+            'patient_id' => 'PAT-UNKNOWN',
+            'wallet' => 'not-a-number',
+        ])
+        ->assertSessionHasErrors(['patient_id', 'wallet']);
 });

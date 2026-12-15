@@ -7,7 +7,7 @@ import {
     Pencil,
     Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
@@ -108,6 +108,25 @@ export default function RolesIndex({
     const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
         new Set(),
     );
+    const [permissionQuery, setPermissionQuery] = useState('');
+
+    const isSearchingPermissions = permissionQuery.trim() !== '';
+
+    const filteredGroupedPermissions = useMemo(() => {
+        const query = permissionQuery.trim().toLowerCase();
+        if (!query) {
+            return groupedPermissions;
+        }
+
+        return groupedPermissions
+            .map((group) => ({
+                ...group,
+                permissions: group.permissions.filter((permission) =>
+                    permission.name.toLowerCase().includes(query),
+                ),
+            }))
+            .filter((group) => group.permissions.length > 0);
+    }, [groupedPermissions, permissionQuery]);
 
     const visibleRoleIds = roles.data.map((role) => role.id);
     const allVisibleRolesSelected =
@@ -129,6 +148,7 @@ export default function RolesIndex({
         setEditing(null);
         setName('');
         setSelectedPermissions([]);
+        setPermissionQuery('');
         setError(null);
         setFormOpen(true);
     }
@@ -137,6 +157,7 @@ export default function RolesIndex({
         setEditing(role);
         setName(role.name);
         setSelectedPermissions(role.permissions.map((p) => p.id));
+        setPermissionQuery('');
         setError(null);
         setFormOpen(true);
     }
@@ -558,11 +579,28 @@ export default function RolesIndex({
                                         </Button>
                                     </div>
                                 </div>
+                                <Input
+                                    aria-label="Search permissions"
+                                    value={permissionQuery}
+                                    onChange={(event) =>
+                                        setPermissionQuery(event.target.value)
+                                    }
+                                    placeholder="Search permissions... e.g. adjust wallet"
+                                />
                                 <div className="max-h-80 space-y-2 overflow-y-auto rounded-lg border p-3">
-                                    {groupedPermissions.map((group) => {
-                                        const isCollapsed = collapsedGroups.has(
-                                            group.resource,
-                                        );
+                                    {isSearchingPermissions &&
+                                        filteredGroupedPermissions.length ===
+                                            0 && (
+                                            <p className="px-3 py-2 text-sm text-muted-foreground">
+                                                No permissions match “{
+                                                    permissionQuery.trim()
+                                                }”.
+                                            </p>
+                                        )}
+                                    {filteredGroupedPermissions.map((group) => {
+                                        const isCollapsed =
+                                            !isSearchingPermissions &&
+                                            collapsedGroups.has(group.resource);
                                         const selectedCount =
                                             getGroupSelectedCount(
                                                 group.resource,

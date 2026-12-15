@@ -1,9 +1,10 @@
-import { Check } from 'lucide-react';
+import { Ban, Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import LabResultFields, {
     calculateProgressPercentage,
     flattenTests,
 } from '@/components/lab-result-fields';
+import { Button } from '@/components/ui/button';
 import type { LabResultForm } from '@/types';
 
 export type LabPatientInfo = {
@@ -28,6 +29,7 @@ export default function LabResultEntryLayout({
     onChange,
     onSaveStep,
     onSubmitResults,
+    onNullSubmission,
     selected,
     formError,
 }: {
@@ -36,6 +38,7 @@ export default function LabResultEntryLayout({
     onChange: (next: LabResultEntryLayoutValues) => void;
     onSaveStep?: (stepIndex: number, stepName: string) => void;
     onSubmitResults?: () => void;
+    onNullSubmission?: () => void;
     selected: LabPatientInfo;
     formError: string | null;
 }) {
@@ -228,6 +231,25 @@ export default function LabResultEntryLayout({
                         })}
                     </div>
                 </div>
+
+                {onNullSubmission ? (
+                    <div className="space-y-2 border-t pt-4">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full text-destructive hover:text-destructive"
+                            onClick={onNullSubmission}
+                        >
+                            <Ban className="mr-2 h-4 w-4" />
+                            Null submission (cancel pending)
+                        </Button>
+                        <p className="text-xs text-muted-foreground">
+                            Test not done? Cancel the pending tests instead
+                            of entering results. A negative billing is
+                            created for refund at the cashier.
+                        </p>
+                    </div>
+                ) : null}
             </div>
         </div>
     );

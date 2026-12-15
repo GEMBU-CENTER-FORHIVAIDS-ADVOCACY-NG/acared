@@ -14,9 +14,11 @@ use App\Models\Patient;
 use App\Models\PriceList;
 use App\Models\State;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,6 +35,38 @@ class PatientController extends Controller
     private const PER_PAGE_OPTIONS = [10, 25, 50, 100];
 
     /**
+     * Tables whose `patient_id` column holds the patient's hospital number
+     * (`patients.slug`). Most have an ON UPDATE CASCADE foreign key, so the
+     * database rewrites them when the number changes; any table missing
+     * that foreign key is rewritten by update() instead. Keep this list in
+     * sync with the tables in the cascade migration.
+     *
+     * @var list<string>
+     */
+    private const PATIENT_ID_TABLES = [
+        'admissions',
+        'appointments',
+        'billings',
+        'complaints',
+        'consultations',
+        'coupons',
+        'diagnoses',
+        'examinations',
+        'histories',
+        'laboratories',
+        'lines',
+        'nursings',
+        'payments',
+        'present_pregnancies',
+        'prescriptions',
+        'previous_pregnancies',
+        'test_results',
+        'treatments',
+        'vitals',
+        'wallet_histories',
+    ];
+
+    /**
      * List the patients for the current team.
      */
     public function index(Request $request): Response
@@ -41,6 +75,8 @@ class PatientController extends Controller
         $filters = [
             'tab' => $tab,
             'q' => $this->searchQuery($request),
+            'from' => $this->date($request->query('from')) ?? now()->startOfMonth()->toDateString(),
+            'to' => $this->date($request->query('to')) ?? now()->endOfMonth()->toDateString(),
             'trashed' => $this->trashedFilter($request),
             'sort' => $this->sortBy($request),
             'direction' => $this->sortDirection($request),
@@ -56,7 +92,7 @@ class PatientController extends Controller
 
         return Inertia::render('patients/index', [
             'patients' => $patients,
-            'tabs' => $this->tabs($request),
+            'tabs' => $this->tabs($filters),
             'stats' => $this->stats(),
             'filters' => $filters,
         ]);
@@ -173,7 +209,26 @@ class PatientController extends Controller
      */
     public function update(UpdatePatientRequest $request, string $current_team, Patient $patient): RedirectResponse
     {
-        $patient->update($request->validated());
+        $validated = $request->validated();
+        $oldHospitalNumber = $patient->slug;
+        $newHospitalNumber = $validated['slug'] ?? $oldHospitalNumber;
+
+        DB::transaction(function () use ($patient, $validated, $oldHospitalNumber, $newHospitalNumber): void {
+            // Updating the patient first lets ON UPDATE CASCADE foreign
+            // keys rewrite `patient_id` in their tables automatically.
+            $patient->update($validated);
+
+            if ($newHospitalNumber !== $oldHospitalNumber) {
+                // Tables without that foreign key still hold the old
+                // hospital number; rewrite them here. For cascaded tables
+                // this matches no rows and changes nothing.
+                foreach (self::PATIENT_ID_TABLES as $table) {
+                    DB::table($table)
+                        ->where('patient_id', $oldHospitalNumber)
+                        ->update(['patient_id' => $newHospitalNumber]);
+                }
+            }
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Patient updated.']);
 
@@ -259,12 +314,12 @@ class PatientController extends Controller
     /**
      * Build the filtered patient query for the list page.
      *
-     * @param  array{tab: string, q: string, trashed: string, sort: string, direction: string, perPage: int}  $filters
+     * @param  array{tab: string, q: string, from: string, to: string, trashed: string, sort: string, direction: string, perPage: int}  $filters
      * @return Builder<Patient>
      */
     private function filteredQuery(array $filters): Builder
     {
-        $query = Patient::query();
+        $query = $this->baseQuery($filters);
 
         if ($filters['tab'] === 'children') {
             $query->where('birthDate', '>=', now()->subYears(18)->toDateString());
@@ -272,11 +327,34 @@ class PatientController extends Controller
             $query->where('category_id', (int) $filters['tab']);
         }
 
+        return $query;
+    }
+
+    /**
+     * Build the patient query without the active tab filter.
+     *
+     * Used for the list itself (via filteredQuery) and for the tab badge
+     * counts, so the badges reflect the current date range, search, and
+     * trashed filters instead of the whole patient roster.
+     *
+     * @param  array{tab: string, q: string, from: string, to: string, trashed: string, sort: string, direction: string, perPage: int}  $filters
+     * @return Builder<Patient>
+     */
+    private function baseQuery(array $filters): Builder
+    {
+        $query = Patient::query();
+
         match ($filters['trashed']) {
             'with' => $query->withTrashed(),
             'only' => $query->onlyTrashed(),
             default => null,
         };
+
+        // Search query bypasses date filtering so it searches across all dates in the database.
+        if ($filters['q'] === '') {
+            $query->whereDate('created_at', '>=', $filters['from'])
+                ->whereDate('created_at', '<=', $filters['to']);
+        }
 
         if ($filters['q'] !== '') {
             $like = '%'.$filters['q'].'%';
@@ -300,11 +378,16 @@ class PatientController extends Controller
     /**
      * Get the list tabs with their counts.
      *
+     * Counts are scoped to the current filters (date range, search, and
+     * trashed status) but ignore the active tab itself, so each badge shows
+     * how many patients clicking that tab would list.
+     *
+     * @param  array{tab: string, q: string, from: string, to: string, trashed: string, sort: string, direction: string, perPage: int}  $filters
      * @return array<int, array{key: string, label: string, count: int, badge: string}>
      */
-    private function tabs(Request $request): array
+    private function tabs(array $filters): array
     {
-        $counts = Patient::query()
+        $counts = $this->baseQuery($filters)
             ->selectRaw('category_id, COUNT(*) as total')
             ->groupBy('category_id')
             ->pluck('total', 'category_id');
@@ -315,13 +398,13 @@ class PatientController extends Controller
             [
                 'key' => 'all',
                 'label' => 'All',
-                'count' => Patient::count(),
+                'count' => $this->baseQuery($filters)->count(),
                 'badge' => 'default',
             ],
             [
                 'key' => 'children',
                 'label' => 'Children',
-                'count' => Patient::query()->where('birthDate', '>=', $childrenCutoff)->count(),
+                'count' => $this->baseQuery($filters)->where('birthDate', '>=', $childrenCutoff)->count(),
                 'badge' => 'warning',
             ],
         ];
@@ -484,6 +567,22 @@ class PatientController extends Controller
     private function searchQuery(Request $request): string
     {
         return trim((string) $request->query('q', ''));
+    }
+
+    /**
+     * Parse a date filter value, returning null when it is not a valid date.
+     */
+    private function date(mixed $value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return CarbonImmutable::parse($value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

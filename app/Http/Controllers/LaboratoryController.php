@@ -365,16 +365,21 @@ class LaboratoryController extends Controller
     }
 
     /**
-     * Cancel selected lines of a submitted laboratory request.
+     * Cancel selected lines of a paid or submitted laboratory request.
      *
-     * - Only allowed when the original request status is "submitted".
+     * This is also the result-entry "null submission" for requests that
+     * were paid for but never done: submitting no results cancels the
+     * pending tests instead.
+     *
+     * - Only allowed when the original request status is "paid" or "submitted".
      * - Removes the checked lines from the original request.
      * - Creates a new laboratory request with status "cancel" containing the cancelled lines.
      * - Sends the negative of the total to cashier for refund.
+     * - When no lines remain, the original request becomes "cancelled".
      */
     public function cancel(Request $request, string $current_team, Laboratory $laboratory): RedirectResponse
     {
-        abort_unless($laboratory->status === 'submitted', 422, 'Only submitted laboratory requests can be cancelled.');
+        abort_unless(in_array($laboratory->status, ['paid', 'submitted'], true), 422, 'Only paid or submitted laboratory requests can be cancelled.');
 
         $teamId = $request->user()->currentTeam->getKey();
         $patientId = $laboratory->patient_id;
@@ -446,11 +451,16 @@ class LaboratoryController extends Controller
                 $line->delete();
             }
 
-            // Update the original request's total to reflect removed lines
+            // Update the original request's total to reflect removed lines.
+            // When nothing remains, the request itself is cancelled so it
+            // no longer shows up as awaiting results.
             $remainingTotal = $laboratory->lines()->sum(
                 DB::raw('quantity * unitPrice'),
             );
-            $laboratory->update(['total' => $remainingTotal]);
+            $laboratory->update([
+                'total' => $remainingTotal,
+                ...($laboratory->lines()->exists() ? [] : ['status' => 'cancelled']),
+            ]);
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Selected tests cancelled. Negative billing created for refund.']);

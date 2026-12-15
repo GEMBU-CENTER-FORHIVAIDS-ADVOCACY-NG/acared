@@ -69,6 +69,8 @@ export type PatientStats = {
 export type PatientFilters = {
     tab: string;
     q: string;
+    from: string;
+    to: string;
     trashed: string;
     sort: string;
     direction: 'asc' | 'desc';

@@ -146,6 +146,7 @@ export default function PatientEdit({
                             <PatientFormFields
                                 errors={errors}
                                 options={options}
+                                slugReadOnly={false}
                                 onGenderChange={setGender}
                                 onStateChange={setStateId}
                                 values={{

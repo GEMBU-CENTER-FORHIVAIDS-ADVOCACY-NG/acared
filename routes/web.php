@@ -400,6 +400,8 @@ Route::prefix('{current_team}')
             Route::get('finance/wallet-history/patients/negative-balance/search', [WalletHistoryController::class, 'searchNegativeBalancePatients'])->name('finance.wallet-history.patients.negative-balance.search');
             Route::post('finance/wallet-history', [WalletHistoryController::class, 'store'])->name('finance.wallet-history.store');
             Route::post('finance/wallet-history/transfer', [WalletHistoryController::class, 'transfer'])->name('finance.wallet-history.transfer');
+            Route::post('finance/wallet-history/set-balance', [WalletHistoryController::class, 'setBalance'])->name('finance.wallet-history.set-balance');
+            Route::post('finance/wallet-history/set-balance/bulk', [WalletHistoryController::class, 'setBalanceBulk'])->name('finance.wallet-history.set-balance.bulk');
             Route::delete('finance/wallet-history/bulk', [WalletHistoryController::class, 'bulkDestroy'])->name('finance.wallet-history.bulk.destroy');
             Route::patch('finance/wallet-history/{wallet_history}', [WalletHistoryController::class, 'update'])->name('finance.wallet-history.update');
             Route::delete('finance/wallet-history/{wallet_history}', [WalletHistoryController::class, 'destroy'])->name('finance.wallet-history.destroy');

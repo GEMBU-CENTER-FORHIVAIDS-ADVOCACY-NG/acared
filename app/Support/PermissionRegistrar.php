@@ -82,6 +82,9 @@ class PermissionRegistrar
         'stock count inventory',
         'stock count druginventory',
         'stock count labinventory',
+
+        // Wallet balance adjustments (wallet history "Set balance" action)
+        'adjust wallet',
     ];
 
     /**
@@ -168,6 +171,11 @@ class PermissionRegistrar
     public function extractResourceFromPermission(string $permissionName): string
     {
         $nameLower = strtolower($permissionName);
+
+        // Page-level permissions that do not follow the "{ability} {resource}" pattern
+        if ($nameLower === 'adjust wallet') {
+            return 'wallet';
+        }
 
         foreach ($this->policyAbilities as $ability) {
             $prefix = strtolower($ability).' ';

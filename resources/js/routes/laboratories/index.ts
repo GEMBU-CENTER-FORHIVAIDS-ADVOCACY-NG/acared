@@ -530,7 +530,7 @@ print.form = printForm
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::cancel
-* @see app/Http/Controllers/LaboratoryController.php:375
+* @see app/Http/Controllers/LaboratoryController.php:380
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}/cancel'
 */
@@ -546,7 +546,7 @@ cancel.definition = {
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::cancel
-* @see app/Http/Controllers/LaboratoryController.php:375
+* @see app/Http/Controllers/LaboratoryController.php:380
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}/cancel'
 */
@@ -579,7 +579,7 @@ cancel.url = (args: { current_team?: string | number, laboratory: number | { id:
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::cancel
-* @see app/Http/Controllers/LaboratoryController.php:375
+* @see app/Http/Controllers/LaboratoryController.php:380
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}/cancel'
 */
@@ -590,7 +590,7 @@ cancel.post = (args: { current_team?: string | number, laboratory: number | { id
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::cancel
-* @see app/Http/Controllers/LaboratoryController.php:375
+* @see app/Http/Controllers/LaboratoryController.php:380
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}/cancel'
 */
@@ -601,7 +601,7 @@ const cancelForm = (args: { current_team?: string | number, laboratory: number |
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::cancel
-* @see app/Http/Controllers/LaboratoryController.php:375
+* @see app/Http/Controllers/LaboratoryController.php:380
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}/cancel'
 */
@@ -614,7 +614,7 @@ cancel.form = cancelForm
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::destroy
-* @see app/Http/Controllers/LaboratoryController.php:464
+* @see app/Http/Controllers/LaboratoryController.php:474
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}'
 */
@@ -630,7 +630,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::destroy
-* @see app/Http/Controllers/LaboratoryController.php:464
+* @see app/Http/Controllers/LaboratoryController.php:474
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}'
 */
@@ -663,7 +663,7 @@ destroy.url = (args: { current_team?: string | number, laboratory: number | { id
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::destroy
-* @see app/Http/Controllers/LaboratoryController.php:464
+* @see app/Http/Controllers/LaboratoryController.php:474
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}'
 */
@@ -674,7 +674,7 @@ destroy.delete = (args: { current_team?: string | number, laboratory: number | {
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::destroy
-* @see app/Http/Controllers/LaboratoryController.php:464
+* @see app/Http/Controllers/LaboratoryController.php:474
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}'
 */
@@ -690,7 +690,7 @@ const destroyForm = (args: { current_team?: string | number, laboratory: number 
 
 /**
 * @see \App\Http\Controllers\LaboratoryController::destroy
-* @see app/Http/Controllers/LaboratoryController.php:464
+* @see app/Http/Controllers/LaboratoryController.php:474
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/laboratories/{laboratory}'
 */

@@ -1,14 +1,32 @@
 <?php
 
+use App\Models\Admission;
+use App\Models\Appointment;
 use App\Models\Billing;
 use App\Models\Category;
+use App\Models\Complaint;
+use App\Models\Consultation;
 use App\Models\Country;
+use App\Models\Coupon;
+use App\Models\Diagnose;
+use App\Models\Examination;
+use App\Models\Laboratory;
 use App\Models\Lga;
 use App\Models\Line;
+use App\Models\Method;
+use App\Models\Nursing;
 use App\Models\Patient;
+use App\Models\Payment;
+use App\Models\Prescription;
 use App\Models\PriceList;
 use App\Models\State;
+use App\Models\TestResult;
+use App\Models\Treatment;
 use App\Models\User;
+use App\Models\Vital;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function patientPayload(?User $user = null, array $overrides = []): array
@@ -114,6 +132,197 @@ test('the patients index filters by search query', function () {
             ->component('patients/index')
             ->has('patients.data', 1)
             ->where('patients.data.0.fullName', 'Zainab Yusuf'),
+        );
+});
+
+test('the patients index only lists patients created in the current month by default', function () {
+    $user = User::factory()->create();
+    $currentMonthPatient = teamPatient($user);
+    teamPatient($user, ['created_at' => now()->subMonths(2)]);
+
+    $this->actingAs($user)
+        ->get(patientTeamUrl($user))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('patients/index')
+            ->has('patients.data', 1)
+            ->where('patients.data.0.id', $currentMonthPatient->getKey())
+            ->where('filters.from', now()->startOfMonth()->toDateString())
+            ->where('filters.to', now()->endOfMonth()->toDateString()),
+        );
+});
+
+test('the patients index filters by the registered date range', function () {
+    $user = User::factory()->create();
+    $from = now()->subMonths(2)->startOfMonth()->toDateString();
+    $to = now()->subMonths(2)->endOfMonth()->toDateString();
+    $inRangePatient = teamPatient($user, ['created_at' => now()->subMonths(2)->addDays(3)]);
+    teamPatient($user);
+
+    $this->actingAs($user)
+        ->get(patientTeamUrl($user).'?from='.$from.'&to='.$to)
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('patients/index')
+            ->has('patients.data', 1)
+            ->where('patients.data.0.id', $inRangePatient->getKey())
+            ->where('filters.from', $from)
+            ->where('filters.to', $to),
+        );
+});
+
+test('invalid date filters fall back to the current month', function () {
+    $user = User::factory()->create();
+    teamPatient($user);
+    teamPatient($user, ['created_at' => now()->subMonths(2)]);
+
+    $this->actingAs($user)
+        ->get(patientTeamUrl($user).'?from=not-a-date&to=also-not-a-date')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('patients/index')
+            ->has('patients.data', 1)
+            ->where('filters.from', now()->startOfMonth()->toDateString())
+            ->where('filters.to', now()->endOfMonth()->toDateString()),
+        );
+});
+
+test('searching patients fetches from the whole database by hospital number, name, email, or phone', function () {
+    $user = User::factory()->create();
+    $teamId = $user->currentTeam->getKey();
+    $oldPatient = Patient::factory()->create([
+        'team_id' => $teamId,
+        'category_id' => Category::factory()->create(['team_id' => $teamId])->getKey(),
+        'slug' => 'PAT-99991',
+        'firstName' => 'Funmilayo',
+        'middleName' => null,
+        'lastName' => 'Adeyemi',
+        'email' => 'old.patient@example.com',
+        'phone' => '08099998888',
+        'created_at' => now()->subMonths(2),
+    ]);
+    // The SQLite test database has no generated column, so seed the value MySQL would generate.
+    $oldPatient->forceFill(['fullName' => 'Funmilayo Adeyemi'])->save();
+    teamPatient($user);
+
+    foreach (['PAT-99991', 'Funmilayo', 'old.patient@example.com', '08099998888'] as $term) {
+        $this->actingAs($user)
+            ->get(patientTeamUrl($user).'?q='.$term)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('patients/index')
+                ->has('patients.data', 1)
+                ->where('patients.data.0.id', $oldPatient->getKey()),
+            );
+    }
+
+    // Searching bypasses the date range, even an explicitly supplied one.
+    $this->actingAs($user)
+        ->get(patientTeamUrl($user).'?q=Funmilayo&from='.now()->startOfMonth()->toDateString().'&to='.now()->endOfMonth()->toDateString())
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('patients/index')
+            ->has('patients.data', 1)
+            ->where('patients.data.0.id', $oldPatient->getKey()),
+        );
+});
+
+test('tab counts are scoped to the current month by default', function () {
+    $user = User::factory()->create();
+    $category = Category::factory()->create(['team_id' => $user->currentTeam->getKey()]);
+    $adultBirthDate = now()->subYears(30)->toDateString();
+    $childBirthDate = now()->subYears(10)->toDateString();
+
+    teamPatient($user, ['category_id' => $category->getKey(), 'birthDate' => $adultBirthDate]);
+    teamPatient($user, ['category_id' => $category->getKey(), 'birthDate' => $childBirthDate]);
+    teamPatient($user, ['category_id' => $category->getKey(), 'birthDate' => $adultBirthDate, 'created_at' => now()->subMonths(2)]);
+    teamPatient($user, ['category_id' => $category->getKey(), 'birthDate' => $childBirthDate, 'created_at' => now()->subMonths(2)]);
+
+    $this->actingAs($user)
+        ->get(patientTeamUrl($user))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('patients/index')
+            ->has('patients.data', 2)
+            ->where('tabs.0.count', 2)
+            ->where('tabs.1.count', 1)
+            ->where('tabs.2.key', (string) $category->getKey())
+            ->where('tabs.2.count', 2),
+        );
+
+    // The active tab does not shrink the other badges.
+    $this->actingAs($user)
+        ->get(patientTeamUrl($user).'?tab=children')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('patients/index')
+            ->has('patients.data', 1)
+            ->where('tabs.0.count', 2)
+            ->where('tabs.1.count', 1)
+            ->where('tabs.2.count', 2),
+        );
+});
+
+test('tab counts are scoped to the selected date range', function () {
+    $user = User::factory()->create();
+    $category = Category::factory()->create(['team_id' => $user->currentTeam->getKey()]);
+    $from = now()->subMonths(2)->startOfMonth()->toDateString();
+    $to = now()->subMonths(2)->endOfMonth()->toDateString();
+
+    teamPatient($user, ['category_id' => $category->getKey(), 'created_at' => now()->subMonths(2)->addDays(3)]);
+    teamPatient($user, ['category_id' => $category->getKey()]);
+
+    $this->actingAs($user)
+        ->get(patientTeamUrl($user).'?from='.$from.'&to='.$to)
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('patients/index')
+            ->has('patients.data', 1)
+            ->where('tabs.0.count', 1)
+            ->where('tabs.2.count', 1),
+        );
+});
+
+test('tab counts are scoped to the search query across all dates', function () {
+    $user = User::factory()->create();
+    $teamId = $user->currentTeam->getKey();
+    $category = Category::factory()->create(['team_id' => $teamId]);
+    $oldPatient = Patient::factory()->create([
+        'team_id' => $teamId,
+        'category_id' => $category->getKey(),
+        'firstName' => 'Funmilayo',
+        'created_at' => now()->subMonths(2),
+    ]);
+    $oldPatient->forceFill(['fullName' => 'Funmilayo Adeyemi'])->save();
+    teamPatient($user, ['category_id' => $category->getKey()]);
+
+    $this->actingAs($user)
+        ->get(patientTeamUrl($user).'?q=Funmilayo')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('patients/index')
+            ->has('patients.data', 1)
+            ->where('tabs.0.count', 1)
+            ->where('tabs.2.count', 1),
+        );
+});
+
+test('tab counts are scoped to the trashed filter', function () {
+    $user = User::factory()->create();
+    $category = Category::factory()->create(['team_id' => $user->currentTeam->getKey()]);
+
+    teamPatient($user, ['category_id' => $category->getKey()]);
+    teamPatient($user, ['category_id' => $category->getKey()], trashed: true);
+    teamPatient($user, ['category_id' => $category->getKey()], trashed: true);
+
+    $this->actingAs($user)
+        ->get(patientTeamUrl($user).'?trashed=only')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('patients/index')
+            ->has('patients.data', 2)
+            ->where('tabs.0.count', 2)
+            ->where('tabs.2.count', 2),
         );
 });
 
@@ -247,7 +456,7 @@ test('patient registration rejects a category from another team', function () {
         ->assertSessionHasErrors('category_id');
 });
 
-test('a patient can be updated and the readonly hospital number is preserved', function () {
+test('a patient can be updated and the hospital number can be changed', function () {
     $user = User::factory()->create();
     $patient = teamPatient($user);
 
@@ -261,7 +470,154 @@ test('a patient can be updated and the readonly hospital number is preserved', f
 
     $response->assertRedirect(patientTeamUrl($user, '/'.$patient->getKey()));
     expect($patient->fresh()->firstName)->toBe('Updated')
-        ->and($patient->fresh()->slug)->not->toBe('PAT-99999');
+        ->and($patient->fresh()->slug)->toBe('PAT-99999');
+});
+
+test('changing the hospital number rewrites patient_id in every referencing table', function () {
+    $user = User::factory()->create();
+    $teamId = $user->currentTeam->getKey();
+    $patient = teamPatient($user);
+    $otherPatient = teamPatient($user);
+    $oldHospitalNumber = $patient->slug;
+    $newHospitalNumber = 'PAT-CHANGED';
+
+    // Reuse one billing, line, and appointment for the records that point
+    // at them, instead of letting each factory create its own patient.
+    $billing = Billing::factory()->create([
+        'team_id' => $teamId,
+        'patient_id' => $oldHospitalNumber,
+    ]);
+    $line = Line::factory()->create([
+        'team_id' => $teamId,
+        'patient_id' => $oldHospitalNumber,
+    ]);
+    $appointment = Appointment::factory()->create([
+        'team_id' => $teamId,
+        'patient_id' => $oldHospitalNumber,
+        'billing_id' => $billing->getKey(),
+    ]);
+
+    $relatedRecords = [$billing, $line, $appointment];
+
+    $relatedOverrides = [
+        Consultation::class => ['billing_id' => $billing->getKey(), 'appointment_id' => $appointment->getKey()],
+        Nursing::class => ['billing_id' => $billing->getKey()],
+        Payment::class => ['billing_id' => $billing->getKey()],
+        TestResult::class => ['line_id' => $line->getKey()],
+    ];
+
+    foreach ([
+        Admission::class,
+        Complaint::class,
+        Consultation::class,
+        Coupon::class,
+        Diagnose::class,
+        Examination::class,
+        Laboratory::class,
+        Nursing::class,
+        Payment::class,
+        Prescription::class,
+        TestResult::class,
+        Treatment::class,
+        Vital::class,
+    ] as $model) {
+        $relatedRecords[] = $model::factory()->create(array_merge([
+            'team_id' => $teamId,
+            'patient_id' => $oldHospitalNumber,
+        ], $relatedOverrides[$model] ?? []));
+    }
+
+    // Tables without a factory get a minimal row inserted directly.
+    DB::table('histories')->insert(['team_id' => $teamId, 'patient_id' => $oldHospitalNumber]);
+    DB::table('present_pregnancies')->insert(['team_id' => $teamId, 'patient_id' => $oldHospitalNumber, 'date' => now()->toDateString()]);
+    DB::table('previous_pregnancies')->insert(['team_id' => $teamId, 'patient_id' => $oldHospitalNumber]);
+    DB::table('wallet_histories')->insert([
+        'team_id' => $teamId,
+        'patient_id' => $oldHospitalNumber,
+        'user_id' => $user->getKey(),
+        'method_id' => Method::factory()->create(['team_id' => $teamId])->getKey(),
+    ]);
+
+    $otherBilling = Billing::factory()->create([
+        'team_id' => $teamId,
+        'patient_id' => $otherPatient->slug,
+    ]);
+
+    $this->actingAs($user)
+        ->patch(patientTeamUrl($user, '/'.$patient->getKey()), patientPayload($user, [
+            'category_id' => $patient->category_id,
+            'slug' => $newHospitalNumber,
+        ]))
+        ->assertRedirect(patientTeamUrl($user, '/'.$patient->getKey()));
+
+    expect($patient->fresh()->slug)->toBe($newHospitalNumber)
+        ->and($appointment->fresh()->patient_id)->toBe($newHospitalNumber)
+        ->and($appointment->fresh()->patient->getKey())->toBe($patient->getKey())
+        ->and($otherBilling->fresh()->patient_id)->toBe($otherPatient->slug);
+
+    foreach ($relatedRecords as $record) {
+        expect(DB::table($record->getTable())->where('patient_id', $newHospitalNumber)->count())->toBe(1)
+            ->and(DB::table($record->getTable())->where('patient_id', $oldHospitalNumber)->count())->toBe(0);
+    }
+
+    foreach (['histories', 'present_pregnancies', 'previous_pregnancies', 'wallet_histories'] as $table) {
+        expect(DB::table($table)->where('patient_id', $newHospitalNumber)->count())->toBe(1)
+            ->and(DB::table($table)->where('patient_id', $oldHospitalNumber)->count())->toBe(0);
+    }
+});
+
+test('changing the hospital number rewrites patient_id in tables without the foreign key', function () {
+    // Some databases are missing the patient_id foreign key on legacy
+    // tables (for example after a dump/restore); those rows are rewritten
+    // by the application instead of by ON UPDATE CASCADE.
+    Schema::table('billings', function (Blueprint $table): void {
+        $table->dropForeign(['patient_id']);
+    });
+
+    $user = User::factory()->create();
+    $teamId = $user->currentTeam->getKey();
+    $patient = teamPatient($user);
+    $billing = Billing::factory()->create([
+        'team_id' => $teamId,
+        'patient_id' => $patient->slug,
+    ]);
+    $appointment = Appointment::factory()->create([
+        'team_id' => $teamId,
+        'patient_id' => $patient->slug,
+        'billing_id' => $billing->getKey(),
+    ]);
+
+    $this->actingAs($user)
+        ->patch(patientTeamUrl($user, '/'.$patient->getKey()), patientPayload($user, [
+            'category_id' => $patient->category_id,
+            'slug' => 'PAT-LEGACY',
+        ]))
+        ->assertRedirect(patientTeamUrl($user, '/'.$patient->getKey()));
+
+    expect($patient->fresh()->slug)->toBe('PAT-LEGACY')
+        ->and($billing->fresh()->patient_id)->toBe('PAT-LEGACY')
+        ->and($appointment->fresh()->patient_id)->toBe('PAT-LEGACY');
+});
+
+test('the hospital number cannot be changed to one already in use', function () {
+    $user = User::factory()->create();
+    $teamId = $user->currentTeam->getKey();
+    $patient = teamPatient($user);
+    $otherPatient = teamPatient($user);
+    $billing = Billing::factory()->create([
+        'team_id' => $teamId,
+        'patient_id' => $patient->slug,
+    ]);
+
+    $this->actingAs($user)
+        ->patch(patientTeamUrl($user, '/'.$patient->getKey()), patientPayload($user, [
+            'category_id' => $patient->category_id,
+            'slug' => $otherPatient->slug,
+        ]))
+        ->assertSessionHasErrors('slug');
+
+    expect($patient->fresh()->slug)->toBe($patient->slug)
+        ->and($billing->fresh()->patient_id)->toBe($patient->slug);
 });
 
 test('a patient from another team cannot be updated', function () {

@@ -145,8 +145,8 @@ return [
             'driver' => env('CHATIFY_BROADCAST_DRIVER', env('BROADCAST_CONNECTION', 'null')),
             'key' => env('PUSHER_APP_KEY', env('REVERB_APP_KEY')),
             'cluster' => env('PUSHER_APP_CLUSTER', 'mt1'),
-            'wsHost' => env('PUSHER_HOST', env('REVERB_HOST')),
-            'wsPort' => (int) env('PUSHER_PORT', env('REVERB_PORT', 443)),
+            'wsHost' => env('CHATIFY_PUSHER_HOST', env('PUSHER_HOST', env('REVERB_HOST'))),
+            'wsPort' => (int) env('CHATIFY_PUSHER_PORT', env('PUSHER_PORT', env('REVERB_PORT', 443))),
             'forceTLS' => filter_var(
                 env('PUSHER_APP_USETLS', env('REVERB_SCHEME', 'https') === 'https'),
                 FILTER_VALIDATE_BOOL,
