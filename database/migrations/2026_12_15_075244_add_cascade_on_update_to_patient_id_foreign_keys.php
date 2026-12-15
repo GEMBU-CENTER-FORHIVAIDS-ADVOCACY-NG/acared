@@ -12,9 +12,11 @@ return new class extends Migration
      * a patient's hospital number must rewrite `patient_id` in every one
      * of these tables, so each foreign key gets ON UPDATE CASCADE.
      *
-     * Some databases may be missing the foreign key on a table (for
-     * example after a dump/restore); those are skipped here and their
-     * `patient_id` values are rewritten by the application instead.
+     * The foreign key is (re)added with foreign key checks disabled so
+     * pre-existing orphan rows (a `patient_id` with no matching patient,
+     * possible after dump/restores) cannot fail the migration, and so a
+     * previously failed run — which may have dropped a foreign key
+     * before failing to re-add it — resumes cleanly on re-run.
      *
      * @return array<string, string>
      */
@@ -64,25 +66,32 @@ return new class extends Migration
     private function replacePatientForeignKeys(bool $cascadeOnUpdate): void
     {
         foreach ($this->patientIdTables() as $table => $onDelete) {
-            if (! $this->hasPatientForeignKey($table)) {
-                continue;
+            if ($this->hasPatientForeignKey($table)) {
+                Schema::table($table, function (Blueprint $table): void {
+                    $table->dropForeign(['patient_id']);
+                });
             }
 
-            Schema::table($table, function (Blueprint $table): void {
-                $table->dropForeign(['patient_id']);
-            });
+            // Re-add with checks disabled: existing orphan rows must not
+            // fail validation (error 1452), and a table whose foreign key
+            // was dropped by an earlier failed run gets it back.
+            Schema::disableForeignKeyConstraints();
 
-            Schema::table($table, function (Blueprint $table) use ($onDelete, $cascadeOnUpdate): void {
-                $foreign = $table->foreign('patient_id')
-                    ->references('slug')
-                    ->on('patients');
+            try {
+                Schema::table($table, function (Blueprint $table) use ($onDelete, $cascadeOnUpdate): void {
+                    $foreign = $table->foreign('patient_id')
+                        ->references('slug')
+                        ->on('patients');
 
-                if ($cascadeOnUpdate) {
-                    $foreign->cascadeOnUpdate();
-                }
+                    if ($cascadeOnUpdate) {
+                        $foreign->cascadeOnUpdate();
+                    }
 
-                $foreign->{$onDelete.'OnDelete'}();
-            });
+                    $foreign->{$onDelete.'OnDelete'}();
+                });
+            } finally {
+                Schema::enableForeignKeyConstraints();
+            }
         }
     }
 
