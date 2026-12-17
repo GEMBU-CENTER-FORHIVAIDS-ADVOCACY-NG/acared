@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogReportController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CategorySalesReportController;
+use App\Http\Controllers\ChatifyTypingPollController;
 use App\Http\Controllers\ClinicalReportController;
 use App\Http\Controllers\ConnectionBadgePingController;
 use App\Http\Controllers\ConsultantWardRoundController;
@@ -462,6 +463,13 @@ Route::prefix('{current_team}')
             Route::delete('coupons/{coupon}', [CouponController::class, 'destroy'])->name('coupons.destroy');
         });
 
+    });
+
+Route::middleware(['auth'])
+    ->prefix(trim(config('chatify.api.prefix', 'api/chatify/v1'), '/'))
+    ->group(function () {
+        Route::get('conversations/{conversation}/typing', [ChatifyTypingPollController::class, 'show'])
+            ->name('chatify.polling.typing');
     });
 
 Route::middleware(['auth'])->group(function () {

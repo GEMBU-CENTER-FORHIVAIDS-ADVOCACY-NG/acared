@@ -154,6 +154,11 @@ return [
         ],
     ],
 
+    'polling' => [
+        'enabled' => env('CHATIFY_POLLING_ENABLED', true),
+        'interval_ms' => env('CHATIFY_POLLING_INTERVAL_MS', 4000),
+    ],
+
     'groups' => [
         'enabled' => env('CHATIFY_GROUPS_ENABLED', true),
         'min_participants' => 2,

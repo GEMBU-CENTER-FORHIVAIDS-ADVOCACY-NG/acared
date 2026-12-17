@@ -6,11 +6,14 @@ use App\Models\CouponUsage;
 use App\Models\WalletHistory;
 use App\Observers\CouponUsageObserver;
 use App\Observers\WalletHistoryObserver;
+use App\Service\ChatifyTypingService;
 use Carbon\CarbonImmutable;
+use Chatify\Events\UserTyping;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +36,18 @@ class AppServiceProvider extends ServiceProvider
     {
         WalletHistory::observe(WalletHistoryObserver::class);
         CouponUsage::observe(CouponUsageObserver::class);
+
+        if (config('chatify.polling.enabled', true)) {
+            config(['broadcasting.default' => 'null']);
+        }
+
+        Event::listen(UserTyping::class, function (UserTyping $event): void {
+            app(ChatifyTypingService::class)->setTyping(
+                $event->conversationId,
+                $event->userId,
+                $event->isTyping,
+            );
+        });
 
         // Chatify registers its views after the app's published overrides,
         // so they would never win. Re-prepend the app paths once every

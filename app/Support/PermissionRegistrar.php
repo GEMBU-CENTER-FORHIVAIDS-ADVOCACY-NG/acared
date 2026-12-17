@@ -215,23 +215,25 @@ class PermissionRegistrar
 
         foreach ($models as $model) {
             foreach ($this->policyAbilities as $ability) {
-                $permissionName = $this->getPermissionName($model, $ability);
-
-                Permission::firstOrCreate([
-                    'name' => $permissionName,
-                ]);
-
-                $permissionNames->push($permissionName);
+                $permissionNames->push($this->getPermissionName($model, $ability));
             }
         }
 
-        // Create page-level permissions
+        // Add page-level permissions
         foreach ($this->pagePermissions as $pagePermission) {
-            Permission::firstOrCreate([
-                'name' => $pagePermission,
-            ]);
-
             $permissionNames->push($pagePermission);
+        }
+
+        $permissionNames = $permissionNames->unique()->values();
+
+        $existingPermissions = Permission::query()
+            ->whereIn('name', $permissionNames->all())
+            ->pluck('name');
+
+        foreach ($permissionNames->diff($existingPermissions) as $permissionName) {
+            Permission::create([
+                'name' => $permissionName,
+            ]);
         }
 
         // Flush the permission cache so changes take effect

@@ -43,3 +43,42 @@ test('a non participant cannot view a conversation', function () {
         ->get("/api/chatify/v1/conversations/{$conversation->id}")
         ->assertNotFound();
 });
+
+test('the messenger boot config enables polling without broadcasting', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->get('/chatify')->assertOk();
+
+    preg_match("/data-config='([^']*)'/", $response->getContent(), $matches);
+    $config = json_decode($matches[1] ?? '', true, 512, JSON_THROW_ON_ERROR);
+
+    expect($config['polling'])->toBe([
+        'enabled' => true,
+        'intervalMs' => 4000,
+    ]);
+    expect($config['broadcast']['driver'])->toBe('null');
+});
+
+test('participants can poll who is typing in a conversation', function () {
+    $sender = User::factory()->create();
+    $recipient = User::factory()->create();
+    $conversation = $sender->conversationWith($recipient);
+
+    $this->actingAs($sender)
+        ->postJson("/api/chatify/v1/conversations/{$conversation->id}/typing", ['is_typing' => true])
+        ->assertOk();
+
+    $this->actingAs($recipient)
+        ->getJson("/api/chatify/v1/conversations/{$conversation->id}/typing")
+        ->assertOk()
+        ->assertJsonPath('data.typing_user_ids', [$sender->getKey()]);
+
+    $this->actingAs($sender)
+        ->postJson("/api/chatify/v1/conversations/{$conversation->id}/typing", ['is_typing' => false])
+        ->assertOk();
+
+    $this->actingAs($recipient)
+        ->getJson("/api/chatify/v1/conversations/{$conversation->id}/typing")
+        ->assertOk()
+        ->assertJsonPath('data.typing_user_ids', []);
+});
