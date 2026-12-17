@@ -1,4 +1,5 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
+import polling from './polling'
 /**
 * @see \Chatify\Http\Controllers\Web\MessengerController::index
 * @see vendor/munafio/chatify/src/Http/Controllers/Web/MessengerController.php:14
@@ -182,6 +183,7 @@ conversation.form = conversationForm
 const chatify = {
     index: Object.assign(index, index),
     conversation: Object.assign(conversation, conversation),
+    polling: Object.assign(polling, polling),
 }
 
 export default chatify

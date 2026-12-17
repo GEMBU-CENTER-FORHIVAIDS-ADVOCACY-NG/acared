@@ -10,7 +10,6 @@ import {
     Heart,
     History,
     LayoutGrid,
-    MessageSquare,
     Package,
     Pill,
     ReceiptText,
@@ -359,15 +358,6 @@ export function AppSidebar() {
                 ]} label="Patient WardRound" />}
                 {can.canViewPage('inventory') && <NavMain items={inventoryNavItems} label="Inventory" />}
                 {can.canViewPage('finance') && <NavMain items={financeNavItems} label="Finance" />}
-                <NavMain
-                    items={[{
-                        title: 'Chat',
-                        href: '/chatify',
-                        icon: MessageSquare,
-                        external: true,
-                    }]}
-                    label="Chat"
-                />
             </SidebarContent>
 
             <SidebarFooter>

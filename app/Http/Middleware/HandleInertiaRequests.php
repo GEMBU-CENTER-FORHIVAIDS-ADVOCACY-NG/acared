@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -58,6 +60,34 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
+            'chatUnreadCount' => fn () => $user ? $this->chatUnreadCount($user) : 0,
         ];
+    }
+
+    /**
+     * Total unread Chatify messages for the user, across conversations.
+     *
+     * Mirrors Chatify's MessageService::unreadCount: messages from other
+     * users after the participant's last_read_at, excluding the saved
+     * messages conversation and soft-deleted messages. Polled by the
+     * sidebar to badge the Chat link.
+     */
+    private function chatUnreadCount(User $user): int
+    {
+        $conversationsTable = config('chatify.tables.conversations', 'ch_conversations');
+        $participantsTable = config('chatify.tables.participants', 'ch_conversation_participants');
+        $messagesTable = config('chatify.tables.messages', 'ch_messages');
+
+        return DB::table("{$messagesTable} as messages")
+            ->join("{$participantsTable} as participants", 'participants.conversation_id', '=', 'messages.conversation_id')
+            ->join("{$conversationsTable} as conversations", 'conversations.id', '=', 'messages.conversation_id')
+            ->where('participants.user_id', $user->getKey())
+            ->where('messages.user_id', '!=', $user->getKey())
+            ->where('conversations.type', '!=', 'saved')
+            ->whereNull('messages.deleted_at')
+            ->where(fn ($query) => $query
+                ->whereNull('participants.last_read_at')
+                ->orWhereColumn('messages.created_at', '>', 'participants.last_read_at'))
+            ->count('messages.id');
     }
 }
