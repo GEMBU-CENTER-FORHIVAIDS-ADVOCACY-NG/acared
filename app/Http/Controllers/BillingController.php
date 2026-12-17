@@ -69,7 +69,10 @@ class BillingController extends Controller
     {
         $dateFilter = $this->dateFilter($request->query('date_filter'));
 
-        $methods = Method::query()->orderBy('name')->get(['id', 'name']);
+        $methods = Method::query()
+            ->whereRaw('LOWER(name) != ?', ['adjustment'])
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         [$start, $end] = $this->dateRange($dateFilter);
 

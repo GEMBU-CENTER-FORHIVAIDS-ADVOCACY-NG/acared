@@ -153,6 +153,20 @@ test('the payment form lists billed invoices and stats', function () {
             ->has('dateFilterOptions', 8));
 });
 
+test('the payment form excludes the Adjustment method from payment methods', function () {
+    $user = User::factory()->create();
+    teamMethod($user, 'Cash');
+    teamMethod($user, 'Adjustment');
+
+    $this->actingAs($user)
+        ->get(billingTeamUrl($user))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('finance/billings/index')
+            ->has('methods', 1)
+            ->where('methods.0.name', 'Cash'));
+});
+
 test('the payment form indicates OPD when the patient is not admitted in a ward', function () {
     $user = User::factory()->create();
     teamMethod($user, 'Cash');
