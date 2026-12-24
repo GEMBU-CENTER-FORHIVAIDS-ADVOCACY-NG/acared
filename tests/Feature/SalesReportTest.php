@@ -82,6 +82,72 @@ test('the sales by item report shows distinct aggregated items', function () {
         );
 });
 
+test('the sales by item report returns page two rows as a list', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+    $patient = Patient::factory()->create([
+        'team_id' => $team->getKey(),
+    ]);
+    $method = Method::factory()->create([
+        'team_id' => $team->getKey(),
+    ]);
+    $billing = Billing::factory()->create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $patient->slug,
+        'user_id' => $user->getKey(),
+        'billable_type' => Patient::class,
+        'billable_id' => $patient->getKey(),
+    ]);
+
+    Payment::factory()->create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $patient->slug,
+        'user_id' => $user->getKey(),
+        'method_id' => $method->getKey(),
+        'billing_id' => $billing->getKey(),
+        'amount' => 2600,
+        'created_at' => now(),
+    ]);
+
+    for ($index = 1; $index <= 26; $index++) {
+        $item = PriceList::factory()->create([
+            'team_id' => $team->getKey(),
+            'name' => sprintf('Item %02d', $index),
+        ]);
+
+        Line::factory()->create([
+            'team_id' => $team->getKey(),
+            'patient_id' => $patient->slug,
+            'user_id' => $user->getKey(),
+            'lineable_type' => Patient::class,
+            'lineable_id' => $patient->getKey(),
+            'price_list_id' => $item->getKey(),
+            'quantity' => 1,
+            'unitPrice' => 100,
+            'unitCost' => 20,
+            'totalPrice' => 100,
+            'totalCost' => 20,
+            'paid' => true,
+            'created_at' => now(),
+        ]);
+    }
+
+    $this->actingAs($user)
+        ->get(salesReportUrl($user, 'item', [
+            'from' => today()->toDateString(),
+            'to' => today()->toDateString(),
+            'page' => 2,
+            'perPage' => 25,
+        ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('rows.current_page', 2)
+            ->where('rows.last_page', 2)
+            ->has('rows.data', 1)
+            ->where('rows.data.0.item', 'Item 26')
+        );
+});
+
 test('the sales by method report lists every payment detail and honours the date filter', function () {
     $user = User::factory()->create();
     $team = $user->currentTeam;

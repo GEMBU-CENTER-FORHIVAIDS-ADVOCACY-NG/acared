@@ -41,7 +41,7 @@ class SalesReportController extends Controller
         if ($dimension === 'item') {
             $items = $this->aggregatedItemQuery($filters);
             $rows = new LengthAwarePaginator(
-                collect($items)->forPage($request->input('page', 1), $filters['perPage']),
+                collect($items)->forPage($request->input('page', 1), $filters['perPage'])->values(),
                 count($items),
                 $filters['perPage'],
                 $request->input('page', 1),

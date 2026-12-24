@@ -125,7 +125,7 @@ class LaboratoryController extends Controller
             throw ValidationException::withMessages(['refund_line_ids' => 'Please select at least one test to cancel.']);
         }
 
-        $lines = $laboratory->lines()->with(['priceList', 'testResults'])->get();
+        $lines = $laboratory->lines()->with('priceList')->get();
         $cancelLines = $lines->filter(fn (Line $line) => in_array($line->id, $cancelLineIds, true));
         if ($cancelLines->isEmpty()) {
             throw ValidationException::withMessages(['refund_line_ids' => 'Selected tests not found.']);
@@ -151,7 +151,6 @@ class LaboratoryController extends Controller
                     'unitPrice' => $line->unitPrice,
                     'unitCost' => $line->unitCost,
                 ]);
-                $line->delete();
             }
 
             $cancelLaboratory->billings()->create([
@@ -161,13 +160,6 @@ class LaboratoryController extends Controller
                 'total' => $negativeTotal,
                 'status' => 'billed',
             ]);
-
-            $remaining = $laboratory->lines()->sum(DB::raw('quantity * unitPrice'));
-            $laboratory->update(['total' => $remaining]);
-            $billing = $laboratory->billings()->where('status', 'paid')->latest()->first() ?? $laboratory->billings()->latest()->first();
-            if ($billing) {
-                $billing->update(['total' => $remaining]);
-            }
         });
 
         return (new LaboratoryResource($laboratory->fresh(['patient:id,slug,firstName,lastName', 'doctor:id,name', 'lines.priceList'])))

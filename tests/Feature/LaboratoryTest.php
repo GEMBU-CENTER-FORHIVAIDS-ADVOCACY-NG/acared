@@ -333,16 +333,17 @@ test('pending tests of a paid request can be null-submitted with a refund', func
     $cancelLaboratory = Laboratory::query()->where('status', 'cancel')->sole();
 
     expect($laboratory->fresh()->status)->toBe('paid')
-        ->and((float) $laboratory->fresh()->total)->toBe(1500.0)
-        ->and($laboratory->lines()->count())->toBe(1)
-        ->and($laboratory->lines()->first()->getKey())->toBe($completedLine->getKey())
+        ->and((float) $laboratory->fresh()->total)->toBe(3000.0)
+        ->and($laboratory->lines()->count())->toBe(2)
+        ->and($laboratory->lines()->whereKey($completedLine->getKey())->exists())->toBeTrue()
+        ->and($laboratory->lines()->whereKey($pendingLine->getKey())->exists())->toBeTrue()
         ->and((float) $cancelLaboratory->total)->toBe(-1500.0)
         ->and($cancelLaboratory->lines()->count())->toBe(1)
         ->and((float) $cancelLaboratory->lines()->first()->unitPrice)->toBe(-1500.0)
         ->and((float) $cancelLaboratory->billings()->first()->total)->toBe(-1500.0);
 });
 
-test('null-submitting every pending test marks the paid request cancelled', function () {
+test('null-submitting every pending test keeps the paid request and its lines intact', function () {
     $user = User::factory()->create();
     $patient = laboratoryPatient($user);
     ['test' => $test] = laboratoryCatalog($user);
@@ -373,9 +374,14 @@ test('null-submitting every pending test marks the paid request cancelled', func
         ])
         ->assertRedirect(laboratoryTeamUrl($user));
 
-    expect($laboratory->fresh()->status)->toBe('cancelled')
-        ->and((float) $laboratory->fresh()->total)->toBe(0.0)
-        ->and($laboratory->lines()->count())->toBe(0);
+    $cancelLaboratory = Laboratory::query()->where('status', 'cancel')->sole();
+
+    expect($laboratory->fresh()->status)->toBe('paid')
+        ->and((float) $laboratory->fresh()->total)->toBe(1500.0)
+        ->and($laboratory->lines()->count())->toBe(1)
+        ->and($laboratory->lines()->first()->getKey())->toBe($pendingLine->getKey())
+        ->and((float) $cancelLaboratory->total)->toBe(-1500.0)
+        ->and($cancelLaboratory->lines()->count())->toBe(1);
 });
 
 test('an unpaid laboratory request cannot be cancelled', function () {

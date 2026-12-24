@@ -5,6 +5,7 @@ use App\Models\Country;
 use App\Models\DrugForm;
 use App\Models\DrugInventory;
 use App\Models\Inventory;
+use App\Models\Line;
 use App\Models\Lga;
 use App\Models\Patient;
 use App\Models\Prescription;
@@ -794,4 +795,55 @@ test('the prescription edit page includes previous prescriptions and paginates t
             ->where('previousPrescriptions.meta.lastPage', 2)
             ->where('previousPrescriptions.meta.total', 12)
         );
+});
+
+test('refunding selected drugs keeps the original prescription lines', function () {
+    $user = User::factory()->create();
+    $teamId = $user->currentTeam->getKey();
+    $patient = prescriptionPatients($user, 1)->first();
+    $drug = PriceList::factory()->create([
+        'team_id' => $teamId,
+        'name' => 'Paracetamol 500mg',
+        'price' => 100,
+        'is_inventory' => true,
+    ]);
+    $drugForm = DrugForm::factory()->create(['team_id' => $teamId]);
+
+    Inventory::factory()->create([
+        'team_id' => $teamId,
+        'price_list_id' => $drug->getKey(),
+        'drug_form_id' => $drugForm->getKey(),
+    ]);
+    DrugInventory::factory()->create([
+        'team_id' => $teamId,
+        'price_list_id' => $drug->getKey(),
+        'drug_form_id' => $drugForm->getKey(),
+    ]);
+
+    $prescription = prescriptionFor($user, $patient);
+    $prescription->update(['status' => 'dispensed', 'total' => 100]);
+    $line = $prescription->lines()->create([
+        'team_id' => $teamId,
+        'patient_id' => $patient->slug,
+        'user_id' => $user->getKey(),
+        'price_list_id' => $drug->getKey(),
+        'quantity' => 1,
+        'unitPrice' => 100,
+        'dispense_status' => 'dispensed',
+    ]);
+
+    $this->actingAs($user)
+        ->post(prescriptionTeamUrl($user, '/'.$prescription->getKey().'/refund'), [
+            'lines' => [['line_id' => $line->getKey(), 'refund' => true, 'quantity' => 1]],
+        ])
+        ->assertRedirect();
+
+    $refunded = Prescription::query()->where('status', 'refunded')->sole();
+
+    expect($prescription->fresh()->status)->toBe('dispensed')
+        ->and((float) $prescription->fresh()->total)->toBe(100.0)
+        ->and($prescription->lines()->count())->toBe(1)
+        ->and($prescription->lines()->first()->getKey())->toBe($line->getKey())
+        ->and($refunded->lines()->count())->toBe(1)
+        ->and((float) $refunded->billings()->first()->total)->toBe(-100.0);
 });

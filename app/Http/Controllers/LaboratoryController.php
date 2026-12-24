@@ -368,14 +368,13 @@ class LaboratoryController extends Controller
      * Cancel selected lines of a paid or submitted laboratory request.
      *
      * This is also the result-entry "null submission" for requests that
-     * were paid for but never done: submitting no results cancels the
-     * pending tests instead.
+     * were paid for but never done: submitting no results creates a
+     * cancellation/refund record for the pending tests.
      *
      * - Only allowed when the original request status is "paid" or "submitted".
-     * - Removes the checked lines from the original request.
+     * - Keeps the original request and its lines unchanged for audit history.
      * - Creates a new laboratory request with status "cancel" containing the cancelled lines.
      * - Sends the negative of the total to cashier for refund.
-     * - When no lines remain, the original request becomes "cancelled".
      */
     public function cancel(Request $request, string $current_team, Laboratory $laboratory): RedirectResponse
     {
@@ -399,7 +398,7 @@ class LaboratoryController extends Controller
             return back();
         }
 
-        $lines = $laboratory->lines()->with(['priceList', 'testResults'])->get();
+        $lines = $laboratory->lines()->with('priceList')->get();
 
         // Filter to only lines that were checked for cancellation
         $cancelLines = $lines->filter(fn (Line $line) => in_array($line->id, $cancelLineIds, true));
@@ -443,23 +442,6 @@ class LaboratoryController extends Controller
                 'user_id' => $userId,
                 'total' => $negativeTotal,
                 'status' => 'billed',
-            ]);
-
-            // Remove the cancelled lines from the original request
-            foreach ($cancelLines as $line) {
-                $line->testResults()->delete();
-                $line->delete();
-            }
-
-            // Update the original request's total to reflect removed lines.
-            // When nothing remains, the request itself is cancelled so it
-            // no longer shows up as awaiting results.
-            $remainingTotal = $laboratory->lines()->sum(
-                DB::raw('quantity * unitPrice'),
-            );
-            $laboratory->update([
-                'total' => $remainingTotal,
-                ...($laboratory->lines()->exists() ? [] : ['status' => 'cancelled']),
             ]);
         });
 

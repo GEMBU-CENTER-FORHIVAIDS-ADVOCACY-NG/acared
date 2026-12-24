@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\Consultation;
+use App\Models\DrugForm;
+use App\Models\DrugInventory;
+use App\Models\Inventory;
 use App\Models\Laboratory;
 use App\Models\Line;
 use App\Models\Patient;
@@ -74,6 +77,17 @@ test('v1 laboratory can store results and cancel with permission', function () {
     ])->assertOk()->assertJsonPath('data.status', 'completed');
 
     $this->withHeaders($headers)->postJson("/api/v1/laboratories/{$lab->id}/cancel")->assertUnprocessable();
+
+    $lab->update(['status' => 'submitted']);
+    $this->withHeaders($headers)->postJson("/api/v1/laboratories/{$lab->id}/cancel", [
+        'refund_line_ids' => [$line->id],
+    ])->assertOk();
+
+    expect($lab->fresh()->status)->toBe('submitted')
+        ->and((float) $lab->fresh()->total)->toBe(100.0)
+        ->and($lab->lines()->count())->toBe(1)
+        ->and($lab->lines()->first()->getKey())->toBe($line->getKey())
+        ->and($lab->lines()->first()->results)->toBe('Positive');
 });
 
 test('v1 prescription dispense requires paid and refund requires dispensed', function () {
@@ -93,6 +107,36 @@ test('v1 prescription dispense requires paid and refund requires dispensed', fun
     $this->withHeaders($headers)->postJson("/api/v1/prescriptions/{$prescription->id}/dispense")->assertUnprocessable();
     $this->withHeaders($headers)->postJson("/api/v1/prescriptions/{$prescription->id}/refund")->assertUnprocessable();
 
+    $priceList = PriceList::factory()->create([
+        'team_id' => $team->id,
+        'price' => 100,
+    ]);
+    $drugForm = DrugForm::factory()->create(['team_id' => $team->id]);
+    Inventory::factory()->create([
+        'team_id' => $team->id,
+        'price_list_id' => $priceList->id,
+        'drug_form_id' => $drugForm->id,
+    ]);
+    DrugInventory::factory()->create([
+        'team_id' => $team->id,
+        'price_list_id' => $priceList->id,
+        'drug_form_id' => $drugForm->id,
+    ]);
+    $line = $prescription->lines()->create([
+        'team_id' => $team->id,
+        'patient_id' => $patient->slug,
+        'user_id' => $user->id,
+        'price_list_id' => $priceList->id,
+        'quantity' => 1,
+        'unitPrice' => 100,
+        'dispense_status' => 'dispensed',
+    ]);
     $prescription->update(['status' => 'dispensed']);
-    $this->withHeaders($headers)->postJson("/api/v1/prescriptions/{$prescription->id}/refund")->assertOk()->assertJsonPath('data.status', 'refunded');
+    $this->withHeaders($headers)->postJson("/api/v1/prescriptions/{$prescription->id}/refund", [
+        'lines' => [['line_id' => $line->id, 'refund' => true, 'quantity' => 1]],
+    ])->assertOk()->assertJsonPath('data.status', 'refunded');
+
+    expect($prescription->fresh()->status)->toBe('dispensed')
+        ->and($prescription->lines()->count())->toBe(1)
+        ->and($prescription->lines()->first()->getKey())->toBe($line->getKey());
 });
