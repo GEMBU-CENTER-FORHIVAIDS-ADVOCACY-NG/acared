@@ -3,7 +3,7 @@ import appointments from './appointments'
 import patient from './patient'
 /**
 * @see \App\Http\Controllers\ReceptionController::index
-* @see app/Http/Controllers/ReceptionController.php:29
+* @see app/Http/Controllers/ReceptionController.php:32
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception'
 */
@@ -19,7 +19,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\ReceptionController::index
-* @see app/Http/Controllers/ReceptionController.php:29
+* @see app/Http/Controllers/ReceptionController.php:32
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception'
 */
@@ -51,7 +51,7 @@ index.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\ReceptionController::index
-* @see app/Http/Controllers/ReceptionController.php:29
+* @see app/Http/Controllers/ReceptionController.php:32
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception'
 */
@@ -62,7 +62,7 @@ index.get = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\ReceptionController::index
-* @see app/Http/Controllers/ReceptionController.php:29
+* @see app/Http/Controllers/ReceptionController.php:32
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception'
 */
@@ -73,7 +73,7 @@ index.head = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\ReceptionController::index
-* @see app/Http/Controllers/ReceptionController.php:29
+* @see app/Http/Controllers/ReceptionController.php:32
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception'
 */
@@ -84,7 +84,7 @@ const indexForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\ReceptionController::index
-* @see app/Http/Controllers/ReceptionController.php:29
+* @see app/Http/Controllers/ReceptionController.php:32
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception'
 */
@@ -95,7 +95,7 @@ indexForm.get = (args?: { current_team?: string | number } | [current_team: stri
 
 /**
 * @see \App\Http\Controllers\ReceptionController::index
-* @see app/Http/Controllers/ReceptionController.php:29
+* @see app/Http/Controllers/ReceptionController.php:32
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception'
 */
@@ -113,7 +113,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\ReceptionController::transfer
-* @see app/Http/Controllers/ReceptionController.php:107
+* @see app/Http/Controllers/ReceptionController.php:144
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/transfer'
 */
@@ -129,7 +129,7 @@ transfer.definition = {
 
 /**
 * @see \App\Http\Controllers\ReceptionController::transfer
-* @see app/Http/Controllers/ReceptionController.php:107
+* @see app/Http/Controllers/ReceptionController.php:144
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/transfer'
 */
@@ -161,7 +161,7 @@ transfer.url = (args?: { current_team?: string | number } | [current_team: strin
 
 /**
 * @see \App\Http\Controllers\ReceptionController::transfer
-* @see app/Http/Controllers/ReceptionController.php:107
+* @see app/Http/Controllers/ReceptionController.php:144
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/transfer'
 */
@@ -172,7 +172,7 @@ transfer.patch = (args?: { current_team?: string | number } | [current_team: str
 
 /**
 * @see \App\Http\Controllers\ReceptionController::transfer
-* @see app/Http/Controllers/ReceptionController.php:107
+* @see app/Http/Controllers/ReceptionController.php:144
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/transfer'
 */
@@ -188,7 +188,7 @@ const transferForm = (args?: { current_team?: string | number } | [current_team:
 
 /**
 * @see \App\Http\Controllers\ReceptionController::transfer
-* @see app/Http/Controllers/ReceptionController.php:107
+* @see app/Http/Controllers/ReceptionController.php:144
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/transfer'
 */

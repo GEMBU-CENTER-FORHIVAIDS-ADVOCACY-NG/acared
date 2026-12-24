@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Models\Admission;
 use App\Models\Appointment;
 use App\Models\Billing;
 use App\Models\Consultation;
@@ -10,6 +11,7 @@ use App\Models\PriceList;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Vital;
+use App\Models\Ward;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +24,7 @@ use Throwable;
 final class ScheduleAppointment
 {
     /**
-     * @param  array{billing_id: int|string, doctor_id?: int|string, nurse_id?: int|string, starts_at: string, purpose?: string|null, vital_signs?: list<array{price_list_id: int|string, results: string}>}  $data
+     * @param  array{billing_id: int|string, destination?: string, doctor_id?: int|string, nurse_id?: int|string, ward_id?: int|string, starts_at: string, purpose?: string|null, vital_signs?: list<array{price_list_id: int|string, results: string}>}  $data
      *
      * @throws ValidationException
      */
@@ -64,11 +66,26 @@ final class ScheduleAppointment
 
         $doctorId = $data['doctor_id'] ?? null;
         $nurseId = $data['nurse_id'] ?? null;
+        $wardId = $data['ward_id'] ?? null;
         $billingId = $data['billing_id'] ?? null;
 
-        if (blank($doctorId) && blank($nurseId)) {
+        $destination = $data['destination'] ?? (filled($wardId) ? 'admission' : (filled($nurseId) ? 'nurse' : 'doctor'));
+
+        if (! in_array($destination, ['doctor', 'nurse', 'admission'], true)) {
             throw ValidationException::withMessages([
-                'doctor_id' => 'Choose a doctor or nurse.',
+                'destination' => 'Choose where to send this patient.',
+            ]);
+        }
+
+        if ($destination === 'admission') {
+            if (blank($wardId)) {
+                throw ValidationException::withMessages([
+                    'ward_id' => 'Choose a ward for admission.',
+                ]);
+            }
+        } elseif (blank($doctorId) && blank($nurseId)) {
+            throw ValidationException::withMessages([
+                $destination === 'nurse' ? 'nurse_id' : 'doctor_id' => 'Choose a doctor or nurse.',
             ]);
         }
 
@@ -80,22 +97,41 @@ final class ScheduleAppointment
 
         $endsAt = $startsAt->addMinutes(Appointment::DEFAULT_DURATION_MINUTES);
 
-        // Branch: doctor → Appointment + Consultation, nurse → Nursing
-        $isDoctor = filled($doctorId);
-        $isNurse = filled($nurseId);
-
-        if ($isDoctor) {
+        // Branch: doctor → Appointment + Consultation, nurse → Nursing, admission → Admission
+        if ($destination === 'doctor') {
             Gate::authorize('create', Appointment::class);
             Gate::authorize('create', Consultation::class);
-        } else {
+        } elseif ($destination === 'nurse') {
             Gate::authorize('create', Nursing::class);
+        } else {
+            Gate::authorize('create', Admission::class);
         }
 
-        return DB::transaction(function () use ($billingId, $data, $doctorId, $endsAt, $isDoctor, $nurseId, $team, $startsAt, $userId): Model {
+        return DB::transaction(function () use ($billingId, $data, $destination, $doctorId, $endsAt, $nurseId, $team, $startsAt, $userId, $wardId): Model {
             $assignedUser = null;
-            $assignedUserId = $doctorId ?: $nurseId;
+            $ward = null;
 
-            if ($assignedUserId) {
+            if ($destination === 'admission') {
+                $ward = Ward::query()
+                    ->whereKey($wardId)
+                    ->where('is_ward', true)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $ward instanceof Ward) {
+                    throw ValidationException::withMessages([
+                        'ward_id' => 'Choose a valid ward assigned to the active team.',
+                    ]);
+                }
+            } else {
+                $assignedUserId = $doctorId ?: $nurseId;
+
+                if (blank($assignedUserId)) {
+                    throw ValidationException::withMessages([
+                        $destination === 'nurse' ? 'nurse_id' : 'doctor_id' => 'Choose a doctor or nurse.',
+                    ]);
+                }
+
                 $assignedUser = User::query()
                     ->whereKey($assignedUserId)
                     ->whereHas('teams', fn (Builder $query): Builder => $query->whereKey($team->getKey()))
@@ -124,8 +160,15 @@ final class ScheduleAppointment
 
             $purpose = $data['purpose'] ?? null;
 
-            if ($isDoctor) {
-                $result = $this->createDoctorAppointment(
+            $result = match ($destination) {
+                'admission' => $this->createAdmission(
+                    team: $team,
+                    billing: $billing,
+                    ward: $ward,
+                    startsAt: $startsAt,
+                    purpose: $purpose,
+                ),
+                'nurse' => $this->createNurseAppointment(
                     team: $team,
                     userId: $userId,
                     billing: $billing,
@@ -134,9 +177,8 @@ final class ScheduleAppointment
                     endsAt: $endsAt,
                     purpose: $purpose,
                     data: $data,
-                );
-            } else {
-                $result = $this->createNurseAppointment(
+                ),
+                default => $this->createDoctorAppointment(
                     team: $team,
                     userId: $userId,
                     billing: $billing,
@@ -145,8 +187,8 @@ final class ScheduleAppointment
                     endsAt: $endsAt,
                     purpose: $purpose,
                     data: $data,
-                );
-            }
+                ),
+            };
 
             $billing->update(['status' => 'scheduled', 'is_scheduled' => true]);
 
@@ -241,6 +283,26 @@ final class ScheduleAppointment
         );
 
         return $nursing;
+    }
+
+    /**
+     * Create a pending Admission for a patient routed directly to a ward.
+     */
+    private function createAdmission(
+        Team $team,
+        Billing $billing,
+        Ward $ward,
+        CarbonImmutable $startsAt,
+        ?string $purpose,
+    ): Admission {
+        return Admission::query()->create([
+            'team_id' => $team->getKey(),
+            'patient_id' => $billing->patient_id,
+            'ward_id' => $ward->getKey(),
+            'status' => 'pending',
+            'notes' => $purpose,
+            'created_at' => $startsAt,
+        ]);
     }
 
     /**

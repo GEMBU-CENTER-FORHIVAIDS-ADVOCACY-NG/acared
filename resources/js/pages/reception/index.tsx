@@ -2,8 +2,8 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { AlertCircle, CalendarPlus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import ReceptionController from '@/actions/App/Http/Controllers/ReceptionController';
-import ConsultationDayTimeline from '@/components/consultation-day-timeline';
 import Heading from '@/components/heading';
+import ReceptionScheduleBoard from '@/components/reception-schedule-board';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,6 +30,7 @@ import type {
     ReceptionSidebar,
     ReceptionStats,
     Team,
+    WardOption,
 } from '@/types';
 
 type LayoutProps = {
@@ -55,10 +56,14 @@ function getDefaultFutureSlot(): string {
     return formatDateTimeLocal(now);
 }
 
+type ScheduleDestination = 'doctor' | 'nurse' | 'admission';
+
 const EMPTY_APPOINTMENT = {
     billing_id: '',
+    destination: 'doctor' as ScheduleDestination,
     doctor_id: '',
     nurse_id: '',
+    ward_id: '',
     starts_at: '',
     purpose: '',
     vital_signs: [] as VitalSignForm[],
@@ -77,6 +82,7 @@ export default function ReceptionIndex({
     nursingAppointments,
     doctorOptions,
     nurseOptions,
+    wardOptions,
     billingOptions,
     vitalSigns,
     dailyTimeline,
@@ -88,6 +94,7 @@ export default function ReceptionIndex({
     nursingAppointments: ReceptionAppointment[];
     doctorOptions: DoctorOption[];
     nurseOptions: NurseOption[];
+    wardOptions: WardOption[];
     billingOptions: BillingOption[];
     vitalSigns: VitalSignOption[];
     dailyTimeline: ConsultationDailyTimelineEvent[];
@@ -118,7 +125,7 @@ export default function ReceptionIndex({
     }
 
     const [appointmentForm, setAppointmentForm] = useState(EMPTY_APPOINTMENT);
-    const [staffType, setStaffType] = useState<'doctor' | 'nurse'>('doctor');
+    const [staffType, setStaffType] = useState<ScheduleDestination>('doctor');
     const [formVisible, setFormVisible] = useState(false);
     const [transferOpen, setTransferOpen] = useState(false);
     const [transferForm, setTransferForm] = useState(EMPTY_TRANSFER);
@@ -220,24 +227,42 @@ export default function ReceptionIndex({
             return;
         }
 
+        if (staffType === 'admission' && !appointmentForm.ward_id) {
+            setError('Please select a ward for admission.');
+            return;
+        }
+
         setProcessing(true);
         setError(null);
 
         const payload = {
             ...appointmentForm,
+            destination: staffType,
             billing_id: parseInt(appointmentForm.billing_id, 10),
-            doctor_id: appointmentForm.doctor_id
-                ? parseInt(appointmentForm.doctor_id, 10)
-                : undefined,
-            nurse_id: appointmentForm.nurse_id
-                ? parseInt(appointmentForm.nurse_id, 10)
-                : undefined,
-            vital_signs: appointmentForm.vital_signs
-                .filter((vitalSign) => vitalSign.results.trim() !== '')
-                .map((vitalSign) => ({
-                    ...vitalSign,
-                    price_list_id: parseInt(vitalSign.price_list_id, 10),
-                })),
+            doctor_id:
+                staffType === 'doctor' && appointmentForm.doctor_id
+                    ? parseInt(appointmentForm.doctor_id, 10)
+                    : undefined,
+            nurse_id:
+                staffType === 'nurse' && appointmentForm.nurse_id
+                    ? parseInt(appointmentForm.nurse_id, 10)
+                    : undefined,
+            ward_id:
+                staffType === 'admission' && appointmentForm.ward_id
+                    ? parseInt(appointmentForm.ward_id, 10)
+                    : undefined,
+            vital_signs:
+                staffType === 'admission'
+                    ? []
+                    : appointmentForm.vital_signs
+                          .filter((vitalSign) => vitalSign.results.trim() !== '')
+                          .map((vitalSign) => ({
+                              ...vitalSign,
+                              price_list_id: parseInt(
+                                  vitalSign.price_list_id,
+                                  10,
+                              ),
+                          })),
         };
 
         router.post(
@@ -356,7 +381,7 @@ export default function ReceptionIndex({
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <ConsultationDayTimeline
+                            <ReceptionScheduleBoard
                                 events={dailyTimeline}
                                 onEventClick={(event) =>
                                     openTransferWithPatient(event.patientId)
@@ -389,9 +414,10 @@ export default function ReceptionIndex({
                             {formVisible ? (
                                 <div className="space-y-4">
                                     <p className="text-xs text-muted-foreground">
-                                        Select a billing record and a doctor or
-                                        nurse. Appointments are scheduled for 10
-                                        minutes.
+                                        Select a billing record and where to
+                                        send the patient. Admission goes directly
+                                        to a ward; other appointments are
+                                        scheduled for 10 minutes.
                                     </p>
 
                                     <div className="space-y-2">
@@ -471,56 +497,44 @@ export default function ReceptionIndex({
                                     </div>
 
                                     <div className="space-y-3 rounded-lg border bg-card p-3">
-                                        <Label>Staff member</Label>
+                                        <Label>Send patient to</Label>
                                         <div className="flex gap-2">
-                                            <button
-                                                type="button"
-                                                aria-pressed={
-                                                    staffType === 'doctor'
-                                                }
-                                                disabled={processing}
-                                                onClick={() => {
-                                                    setStaffType('doctor');
-                                                    setAppointmentForm(
-                                                        (current) => ({
-                                                            ...current,
-                                                            doctor_id: '',
-                                                            nurse_id: '',
-                                                        }),
-                                                    );
-                                                }}
-                                                className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-                                                    staffType === 'doctor'
-                                                        ? 'border-primary bg-primary/10 text-primary'
-                                                        : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                                                }`}
-                                            >
-                                                Doctor
-                                            </button>
-                                            <button
-                                                type="button"
-                                                aria-pressed={
-                                                    staffType === 'nurse'
-                                                }
-                                                disabled={processing}
-                                                onClick={() => {
-                                                    setStaffType('nurse');
-                                                    setAppointmentForm(
-                                                        (current) => ({
-                                                            ...current,
-                                                            doctor_id: '',
-                                                            nurse_id: '',
-                                                        }),
-                                                    );
-                                                }}
-                                                className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-                                                    staffType === 'nurse'
-                                                        ? 'border-primary bg-primary/10 text-primary'
-                                                        : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                                                }`}
-                                            >
-                                                Nurse
-                                            </button>
+                                            {(
+                                                [
+                                                    ['doctor', 'Doctor'],
+                                                    ['nurse', 'Nurse'],
+                                                    ['admission', 'Admission'],
+                                                ] as const
+                                            ).map(([value, label]) => (
+                                                <button
+                                                    key={value}
+                                                    type="button"
+                                                    aria-pressed={
+                                                        staffType === value
+                                                    }
+                                                    disabled={processing}
+                                                    onClick={() => {
+                                                        setStaffType(value);
+                                                        setAppointmentForm(
+                                                            (current) => ({
+                                                                ...current,
+                                                                destination:
+                                                                    value,
+                                                                doctor_id: '',
+                                                                nurse_id: '',
+                                                                ward_id: '',
+                                                            }),
+                                                        );
+                                                    }}
+                                                    className={`flex-1 rounded-md border px-2 py-2 text-sm font-medium transition-colors ${
+                                                        staffType === value
+                                                            ? 'border-primary bg-primary/10 text-primary'
+                                                            : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                                                    }`}
+                                                >
+                                                    {label}
+                                                </button>
+                                            ))}
                                         </div>
                                         {staffType === 'doctor' ? (
                                             <SelectNative
@@ -553,7 +567,7 @@ export default function ReceptionIndex({
                                                     </option>
                                                 ))}
                                             </SelectNative>
-                                        ) : (
+                                        ) : staffType === 'nurse' ? (
                                             <SelectNative
                                                 id="appointment-nurse"
                                                 placeholder="Select a nurse"
@@ -582,6 +596,58 @@ export default function ReceptionIndex({
                                                     </option>
                                                 ))}
                                             </SelectNative>
+                                        ) : (
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="appointment-ward">
+                                                    Ward{' '}
+                                                    <span className="text-destructive">
+                                                        *
+                                                    </span>
+                                                </Label>
+                                                <SelectNative
+                                                    id="appointment-ward"
+                                                    placeholder="Select a ward"
+                                                    value={
+                                                        appointmentForm.ward_id
+                                                    }
+                                                    onChange={(event) =>
+                                                        setAppointmentForm(
+                                                            (current) => ({
+                                                                ...current,
+                                                                ward_id:
+                                                                    event.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    data-test="appointment-ward"
+                                                >
+                                                    <option value="">
+                                                        Select a ward
+                                                    </option>
+                                                    {wardOptions.map(
+                                                        (option) => (
+                                                            <option
+                                                                key={option.id}
+                                                                value={option.id}
+                                                            >
+                                                                {option.name}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </SelectNative>
+                                                {wardOptions.length === 0 ? (
+                                                    <p className="text-xs text-amber-600 dark:text-amber-400">
+                                                        No wards are configured
+                                                        yet.
+                                                    </p>
+                                                ) : null}
+                                                <p className="text-xs text-muted-foreground">
+                                                    Patient is sent directly to
+                                                    admission; no doctor or nurse
+                                                    is assigned.
+                                                </p>
+                                            </div>
                                         )}
                                     </div>
 
@@ -635,6 +701,7 @@ export default function ReceptionIndex({
                                     </div>
 
                                     {appointmentForm.billing_id &&
+                                    staffType !== 'admission' &&
                                     vitalSigns.length > 0 ? (
                                         <section
                                             className="space-y-3 rounded-lg border bg-card p-3"
@@ -756,7 +823,9 @@ export default function ReceptionIndex({
                                             disabled={
                                                 processing ||
                                                 !appointmentForm.billing_id ||
-                                                !appointmentForm.starts_at
+                                                !appointmentForm.starts_at ||
+                                                (staffType === 'admission' &&
+                                                    !appointmentForm.ward_id)
                                             }
                                             data-test="submit-appointment"
                                         >

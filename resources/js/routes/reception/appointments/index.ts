@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\ReceptionController::store
-* @see app/Http/Controllers/ReceptionController.php:63
+* @see app/Http/Controllers/ReceptionController.php:67
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/appointments'
 */
@@ -17,7 +17,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\ReceptionController::store
-* @see app/Http/Controllers/ReceptionController.php:63
+* @see app/Http/Controllers/ReceptionController.php:67
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/appointments'
 */
@@ -49,7 +49,7 @@ store.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\ReceptionController::store
-* @see app/Http/Controllers/ReceptionController.php:63
+* @see app/Http/Controllers/ReceptionController.php:67
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/appointments'
 */
@@ -60,7 +60,7 @@ store.post = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\ReceptionController::store
-* @see app/Http/Controllers/ReceptionController.php:63
+* @see app/Http/Controllers/ReceptionController.php:67
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/appointments'
 */
@@ -71,7 +71,7 @@ const storeForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\ReceptionController::store
-* @see app/Http/Controllers/ReceptionController.php:63
+* @see app/Http/Controllers/ReceptionController.php:67
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/reception/appointments'
 */

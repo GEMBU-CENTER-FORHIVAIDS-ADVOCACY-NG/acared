@@ -1,12 +1,15 @@
 <?php
 
 use App\Enums\TeamRole;
+use App\Models\Admission;
 use App\Models\Appointment;
 use App\Models\Billing;
 use App\Models\Category;
 use App\Models\Consultation;
+use App\Models\Nursing;
 use App\Models\Patient;
 use App\Models\User;
+use App\Models\Ward;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
@@ -76,8 +79,9 @@ test('the reception dashboard renders with stats and appointments', function () 
             ->has('stats')
             ->has('appointments', 1)
             ->where('appointments.0.patientId', $patient->slug)
-            ->where('filters.dateFilter', 'today')
-            ->has('dateFilterOptions', 8)
+            ->where('filters.q', '')
+            ->has('wardOptions')
+            ->has('dailyTimeline')
             ->has('doctorOptions', 1),
         );
 });
@@ -111,14 +115,16 @@ test('the reception dashboard only displays Patient or Billing records in billin
         );
 });
 
-test('the reception dashboard defaults an invalid date filter to today', function () {
+test('the reception dashboard reflects the selected date and search query', function () {
     $user = User::factory()->create();
+    $date = now()->addDay()->toDateString();
 
     $this->actingAs($user)
-        ->get(receptionTeamUrl($user, query: ['dateFilter' => 'bogus']))
+        ->get(receptionTeamUrl($user, query: ['date' => $date, 'q' => 'Jane']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('filters.dateFilter', 'today'),
+            ->where('filters.q', 'Jane')
+            ->where('sidebar.selectedDate', $date),
         );
 });
 
@@ -142,7 +148,7 @@ test('the reception dashboard excludes appointments outside the date filter', fu
     ]);
 
     $this->actingAs($user)
-        ->get(receptionTeamUrl($user, query: ['dateFilter' => 'today']))
+        ->get(receptionTeamUrl($user, query: ['date' => now()->toDateString()]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->has('appointments', 0));
 });
@@ -336,4 +342,126 @@ test('transfer rejects a patient without an active appointment', function () {
             'doctor_id' => $doctor->getKey(),
         ])
         ->assertSessionHasErrors('patient_id');
+});
+
+test('scheduling an admission sends the patient directly to a ward', function () {
+    $user = User::factory()->create();
+    $patient = teamPatientFor($user);
+    $ward = Ward::factory()->ward()->create(['team_id' => $user->currentTeam->getKey()]);
+    $billing = Billing::factory()->selfBillable()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'status' => 'paid',
+    ]);
+
+    $response = $this->actingAs($user)
+        ->post(receptionTeamUrl($user, '/appointments'), [
+            'billing_id' => $billing->getKey(),
+            'destination' => 'admission',
+            'ward_id' => $ward->getKey(),
+            'starts_at' => now()->addMinutes(20)->format('Y-m-d H:i:s'),
+            'purpose' => 'Admit for observation',
+        ]);
+
+    $response->assertRedirectContains('/reception/appointments/');
+    $this->actingAs($user)->get($response->headers->get('Location'))->assertOk();
+
+    $admission = Admission::withoutGlobalScope('team')->first();
+
+    expect($admission)->not->toBeNull()
+        ->and($admission->patient_id)->toBe($patient->slug)
+        ->and($admission->ward_id)->toBe($ward->getKey())
+        ->and($admission->status)->toBe('pending')
+        ->and($admission->doctor_id)->toBeNull()
+        ->and($admission->appointment_id)->toBeNull()
+        ->and($admission->notes)->toBe('Admit for observation');
+
+    expect(Appointment::withoutGlobalScope('team')->count())->toBe(0)
+        ->and(Consultation::withoutGlobalScope('team')->count())->toBe(0)
+        ->and(Nursing::withoutGlobalScope('team')->count())->toBe(0)
+        ->and($billing->fresh()->status)->toBe('scheduled');
+});
+
+test('scheduling an admission requires a valid ward in the active team', function () {
+    $user = User::factory()->create();
+    $patient = teamPatientFor($user);
+    $bed = Ward::factory()->bed()->create(['team_id' => $user->currentTeam->getKey()]);
+    $otherWard = Ward::factory()->ward()->create();
+    $billing = Billing::factory()->selfBillable()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'status' => 'paid',
+    ]);
+
+    $this->actingAs($user)
+        ->post(receptionTeamUrl($user, '/appointments'), [
+            'billing_id' => $billing->getKey(),
+            'destination' => 'admission',
+            'starts_at' => now()->addMinutes(20)->format('Y-m-d H:i:s'),
+        ])
+        ->assertSessionHasErrors('ward_id');
+
+    $this->actingAs($user)
+        ->post(receptionTeamUrl($user, '/appointments'), [
+            'billing_id' => $billing->getKey(),
+            'destination' => 'admission',
+            'ward_id' => $bed->getKey(),
+            'starts_at' => now()->addMinutes(20)->format('Y-m-d H:i:s'),
+        ])
+        ->assertSessionHasErrors('ward_id');
+
+    $this->actingAs($user)
+        ->post(receptionTeamUrl($user, '/appointments'), [
+            'billing_id' => $billing->getKey(),
+            'destination' => 'admission',
+            'ward_id' => $otherWard->getKey(),
+            'starts_at' => now()->addMinutes(20)->format('Y-m-d H:i:s'),
+        ])
+        ->assertSessionHasErrors('ward_id');
+
+    expect(Admission::withoutGlobalScope('team')->count())->toBe(0);
+});
+
+test('the reception schedule includes admission events with their ward', function () {
+    $user = User::factory()->create();
+    $doctor = addTeamDoctor($user);
+    $patient = teamPatientFor($user);
+    $ward = Ward::factory()->ward()->create(['team_id' => $user->currentTeam->getKey(), 'name' => 'Maternity']);
+    $billing = Billing::factory()->selfBillable()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'status' => 'paid',
+    ]);
+
+    Appointment::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'user_id' => $user->getKey(),
+        'doctor_id' => $doctor->getKey(),
+        'billing_id' => $billing->getKey(),
+        'starts_at' => now()->startOfDay()->setTime(9, 0),
+        'ends_at' => now()->startOfDay()->setTime(9, 10),
+    ]);
+
+    Admission::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'doctor_id' => null,
+        'ward_id' => $ward->getKey(),
+        'status' => 'pending',
+        'created_at' => now()->startOfDay()->setTime(14, 0),
+    ]);
+
+    $this->actingAs($user)
+        ->get(receptionTeamUrl($user))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('wardOptions', 1)
+            ->where('wardOptions.0.name', 'Maternity')
+            ->has('dailyTimeline', 2)
+            ->where('dailyTimeline.0.type', 'consultation')
+            ->where('dailyTimeline.1.type', 'admission')
+            ->where('dailyTimeline.1.wardName', 'Maternity')
+            ->where('dailyTimeline.1.status', 'pending'),
+        );
 });

@@ -359,6 +359,9 @@ class RoleSeeder extends Seeder
         $permissions = array_merge($permissions, $this->getAbilitiesFor('billing', ['viewAny', 'view']));
         $permissions = array_merge($permissions, $this->getAbilitiesFor('payment', ['viewAny', 'view']));
 
+        // Admissions - receptionists can route patients directly to a ward
+        $permissions = array_merge($permissions, $this->getAbilitiesFor('admission', ['viewAny', 'view', 'create']));
+
         // Page-level permissions
         $permissions[] = 'view reception';
         $permissions[] = 'view consultations';

@@ -140,7 +140,8 @@ export type ConsultationDailyTimelineEvent = {
     endsAt: string | null;
     status: string;
     visitType: 'new' | 'revisit';
-    type: 'anc' | 'consultation';
+    type: 'anc' | 'nursing' | 'consultation' | 'admission';
+    wardName?: string | null;
     color: string;
     url: string;
     birthDate: string | null;

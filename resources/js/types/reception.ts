@@ -55,10 +55,17 @@ export type NurseOption = {
     name: string;
 };
 
+export type WardOption = {
+    id: number;
+    name: string;
+};
+
 export type ScheduleAppointmentValues = {
     billing_id: string;
+    destination: 'doctor' | 'nurse' | 'admission';
     doctor_id: string;
     nurse_id: string;
+    ward_id: string;
     starts_at: string;
     purpose: string;
 };

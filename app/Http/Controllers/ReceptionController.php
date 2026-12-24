@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAppointmentRequest;
 use App\Http\Requests\TransferAppointmentRequest;
+use App\Models\Admission;
 use App\Models\Appointment;
 use App\Models\Billing;
 use App\Models\Consultation;
@@ -11,12 +12,14 @@ use App\Models\Nursing;
 use App\Models\PriceList;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\Ward;
 use App\Service\ConsultationSlotGrid;
 use App\Service\ScheduleAppointment;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Number;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,6 +42,7 @@ class ReceptionController extends Controller
             'billingOptions' => $this->billingOptions(),
             'doctorOptions' => $this->doctorOptions($request->user()->currentTeam),
             'nurseOptions' => $this->nurseOptions($request->user()->currentTeam),
+            'wardOptions' => $this->wardOptions(),
             'vitalSigns' => PriceList::query()
                 ->whereHas('category', fn (Builder $query) => $query->whereRaw('LOWER(name) = ?', ['vital sign']))
                 ->orderBy('name')
@@ -69,7 +73,11 @@ class ReceptionController extends Controller
         return to_route('reception.patient.card', [
             'current_team' => $request->user()->currentTeam->slug,
             'appointment' => $record->getKey(),
-            'type' => $record instanceof Appointment ? 'doctor' : 'nurse',
+            'type' => match (true) {
+                $record instanceof Admission => 'admission',
+                $record instanceof Appointment => 'doctor',
+                default => 'nurse',
+            },
         ]);
     }
 
@@ -80,11 +88,38 @@ class ReceptionController extends Controller
     {
         $team = auth()->user()->currentTeam;
 
-        if ($type === 'doctor') {
-            $record = Appointment::withoutGlobalScope('team')->with(['patient', 'patient.team'])->findOrFail($appointment);
-        } else {
-            $record = Nursing::withoutGlobalScope('team')->with(['patient', 'patient.team'])->findOrFail($appointment);
-        }
+        $record = match ($type) {
+            'admission' => Admission::withoutGlobalScope('team')->with(['patient', 'ward'])->findOrFail($appointment),
+            'doctor' => Appointment::withoutGlobalScope('team')->with(['patient', 'doctor'])->findOrFail($appointment),
+            default => Nursing::withoutGlobalScope('team')->with(['patient', 'nurse'])->findOrFail($appointment),
+        };
+
+        $card = match (true) {
+            $record instanceof Admission => [
+                'type' => 'admission',
+                'destination' => 'Admission',
+                'target' => $record->ward?->name,
+                'instruction' => 'Report directly to the ward for admission.',
+                'scheduledAt' => $record->created_at?->format('M j · g:i A'),
+                'status' => $record->status,
+            ],
+            $record instanceof Appointment => [
+                'type' => 'doctor',
+                'destination' => 'Consultation',
+                'target' => $record->doctor?->name,
+                'instruction' => 'Proceed to the doctor for consultation.',
+                'scheduledAt' => $record->starts_at?->format('M j · g:i A'),
+                'status' => $record->status,
+            ],
+            default => [
+                'type' => 'nurse',
+                'destination' => 'Nursing',
+                'target' => $record->nurse?->name,
+                'instruction' => 'Proceed to the nursing station for triage.',
+                'scheduledAt' => $record->starts_at?->format('M j · g:i A'),
+                'status' => $record->status,
+            ],
+        };
 
         return Inertia::render('reception/patient-card', [
             'team' => [
@@ -98,6 +133,8 @@ class ReceptionController extends Controller
                 'fullName' => $record->patient->fullName,
                 'gender' => $record->patient->gender,
             ],
+            'card' => $card,
+            'backUrl' => route('reception.index', $current_team),
         ]);
     }
 
@@ -313,6 +350,21 @@ class ReceptionController extends Controller
     }
 
     /**
+     * Get the wards that a patient can be admitted to.
+     *
+     * @return array<int, array{id: int, name: string}>
+     */
+    private function wardOptions(): array
+    {
+        return Ward::query()
+            ->where('is_ward', true)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (Ward $ward) => ['id' => $ward->getKey(), 'name' => $ward->name])
+            ->all();
+    }
+
+    /**
      * Serialize an appointment for the dashboard.
      *
      * @return array<string, mixed>
@@ -393,10 +445,12 @@ class ReceptionController extends Controller
                 'id' => $appointment->getKey(),
                 'title' => $appointment->patient_id.' - '.($appointment->patient->fullName ?? 'Unknown patient'),
                 'patientId' => $appointment->patient_id,
+                'sortAt' => $appointment->starts_at?->getTimestamp() ?? 0,
                 'startsAt' => $appointment->starts_at?->format('g:i A'),
                 'endsAt' => $appointment->ends_at?->format('g:i A') ?? null,
                 'status' => $appointment->status,
                 'type' => 'consultation',
+                'wardName' => null,
                 'color' => $appointment->calendarColor(),
                 'url' => route('reception.index', $teamSlug),
                 'birthDate' => $appointment->patient?->birthDate?->format('Y-m-d'),
@@ -422,10 +476,12 @@ class ReceptionController extends Controller
                 'id' => 'n-'.$nursing->getKey(),
                 'title' => $nursing->patient_id.' - '.($nursing->patient->fullName ?? 'Unknown patient'),
                 'patientId' => $nursing->patient_id,
+                'sortAt' => $nursing->starts_at?->getTimestamp() ?? 0,
                 'startsAt' => $nursing->starts_at?->format('g:i A'),
                 'endsAt' => $nursing->ends_at?->format('g:i A') ?? null,
                 'status' => $nursing->status,
-                'type' => 'anc',
+                'type' => 'nursing',
+                'wardName' => null,
                 'color' => $nursing->calendarColor(),
                 'url' => route('nursing.records.view', [
                     'current_team' => $teamSlug,
@@ -436,7 +492,49 @@ class ReceptionController extends Controller
                 'categoryName' => $nursing->patient?->category?->name,
             ]);
 
-        return collect($appointmentEvents->all() + $nursingEvents->all())->sortBy('startsAt')->values()->all();
+        $admissionEvents = Admission::query()
+            ->active()
+            ->when(! $isSearching, fn (Builder $query) => $query->whereBetween('created_at', [$date->startOfDay(), $date->endOfDay()]))
+            ->when($isSearching, function (Builder $query) use ($search): void {
+                $query->whereHas('patient', function (Builder $q) use ($search): void {
+                    $q->where('slug', 'like', "%{$search}%")
+                        ->orWhere('firstName', 'like', "%{$search}%")
+                        ->orWhere('lastName', 'like', "%{$search}%")
+                        ->orWhere('fullName', 'like', "%{$search}%");
+                });
+            })
+            ->with(['patient.category', 'ward'])
+            ->orderBy('created_at')
+            ->get()
+            ->map(fn (Admission $admission) => [
+                'id' => 'a-'.$admission->getKey(),
+                'title' => $admission->patient_id.' - '.($admission->patient->fullName ?? 'Unknown patient'),
+                'patientId' => $admission->patient_id,
+                'sortAt' => $admission->created_at?->getTimestamp() ?? 0,
+                'startsAt' => $admission->created_at?->format('g:i A') ?? '',
+                'endsAt' => null,
+                'status' => $admission->status,
+                'type' => 'admission',
+                'wardName' => $admission->ward?->name,
+                'color' => '#8b5cf6',
+                'url' => route('nursing.ward-rounds.view', [
+                    'current_team' => $teamSlug,
+                    'admission' => $admission->getKey(),
+                ]),
+                'birthDate' => $admission->patient?->birthDate?->format('Y-m-d'),
+                'age' => $admission->patient?->age,
+                'categoryName' => $admission->patient?->category?->name,
+            ]);
+
+        return collect([
+            ...$appointmentEvents->all(),
+            ...$nursingEvents->all(),
+            ...$admissionEvents->all(),
+        ])
+            ->sortBy('sortAt')
+            ->map(fn (array $event): array => Arr::except($event, ['sortAt']))
+            ->values()
+            ->all();
     }
 
     /**
@@ -475,8 +573,20 @@ class ReceptionController extends Controller
             }, fn (Builder $query) => $query->whereBetween('starts_at', [$monthStart, $monthEnd]))
             ->get(['id', 'starts_at', 'status']);
 
-        $allRecords = $monthAppointments->merge($monthNursing);
-        $byDay = $allRecords->groupBy(fn ($record) => $record->starts_at?->format('Y-m-d') ?: 'unknown');
+        $monthAdmissions = Admission::query()
+            ->active()
+            ->when($isSearching, function (Builder $query) use ($search): void {
+                $query->whereHas('patient', function (Builder $q) use ($search): void {
+                    $q->where('slug', 'like', "%{$search}%")
+                        ->orWhere('firstName', 'like', "%{$search}%")
+                        ->orWhere('lastName', 'like', "%{$search}%")
+                        ->orWhere('fullName', 'like', "%{$search}%");
+                });
+            }, fn (Builder $query) => $query->whereBetween('created_at', [$monthStart, $monthEnd]))
+            ->get(['id', 'created_at', 'status']);
+
+        $allRecords = $monthAppointments->merge($monthNursing)->merge($monthAdmissions);
+        $byDay = $allRecords->groupBy(fn ($record) => ($record->starts_at ?? $record->created_at)?->format('Y-m-d') ?: 'unknown');
 
         $days = [];
 
@@ -523,7 +633,17 @@ class ReceptionController extends Controller
             ])
             ->all();
 
-        $allBusy = array_merge($busyPeriods, $nursingBusy);
+        $admissionBusy = Admission::query()
+            ->active()
+            ->whereBetween('created_at', [$date->startOfDay(), $date->endOfDay()])
+            ->get(['created_at'])
+            ->map(fn (Admission $admission) => [
+                'start' => $admission->created_at,
+                'end' => $admission->created_at?->addMinutes(Appointment::DEFAULT_DURATION_MINUTES),
+            ])
+            ->all();
+
+        $allBusy = array_merge($busyPeriods, $nursingBusy, $admissionBusy);
 
         $slotGrid = ConsultationSlotGrid::slots($date, $allBusy, $date);
 
@@ -543,26 +663,59 @@ class ReceptionController extends Controller
                 'started' => $allRecords->where('status', 'started')->count(),
                 'completed' => $allRecords->where('status', 'completed')->count(),
             ],
-            'upcoming' => Appointment::query()
-                ->whereIn('status', ['scheduled', 'started'])
-                ->with(['patient', 'doctor'])
-                ->when(! $isSearching, fn (Builder $query) => $query->where('starts_at', '>=', $date->startOfDay()))
-                ->when($isSearching, function (Builder $query) use ($search): void {
-                    $query->whereHas('patient', function (Builder $q) use ($search): void {
-                        $q->where('slug', 'like', "%{$search}%")
-                            ->orWhere('firstName', 'like', "%{$search}%")
-                            ->orWhere('lastName', 'like', "%{$search}%")
-                            ->orWhere('fullName', 'like', "%{$search}%");
-                    });
-                })
-                ->orderBy('starts_at')
-                ->limit(5)
-                ->get()
-                ->map(fn (Appointment $appointment) => [
-                    'id' => $appointment->getKey(),
-                    'name' => $appointment->patient_id.' - '.($appointment->patient->fullName ?? 'Unknown patient'),
-                    'meta' => ($appointment->starts_at?->format('D M j, g:i A') ?? '').' — '.($appointment->doctor->name ?? 'Unassigned'),
-                    'status' => $appointment->status,
+            'upcoming' => collect([
+                ...Appointment::query()
+                    ->whereIn('status', ['scheduled', 'started'])
+                    ->with(['patient', 'doctor'])
+                    ->when(! $isSearching, fn (Builder $query) => $query->where('starts_at', '>=', $date->startOfDay()))
+                    ->when($isSearching, function (Builder $query) use ($search): void {
+                        $query->whereHas('patient', function (Builder $q) use ($search): void {
+                            $q->where('slug', 'like', "%{$search}%")
+                                ->orWhere('firstName', 'like', "%{$search}%")
+                                ->orWhere('lastName', 'like', "%{$search}%")
+                                ->orWhere('fullName', 'like', "%{$search}%");
+                        });
+                    })
+                    ->orderBy('starts_at')
+                    ->get()
+                    ->map(fn (Appointment $appointment) => [
+                        'id' => $appointment->getKey(),
+                        'sortAt' => $appointment->starts_at,
+                        'name' => $appointment->patient_id.' - '.($appointment->patient->fullName ?? 'Unknown patient'),
+                        'meta' => ($appointment->starts_at?->format('D M j, g:i A') ?? '').' — '.($appointment->doctor->name ?? 'Unassigned'),
+                        'status' => $appointment->status,
+                    ])
+                    ->all(),
+                ...Admission::query()
+                    ->active()
+                    ->with(['patient', 'ward'])
+                    ->when(! $isSearching, fn (Builder $query) => $query->where('created_at', '>=', $date->startOfDay()))
+                    ->when($isSearching, function (Builder $query) use ($search): void {
+                        $query->whereHas('patient', function (Builder $q) use ($search): void {
+                            $q->where('slug', 'like', "%{$search}%")
+                                ->orWhere('firstName', 'like', "%{$search}%")
+                                ->orWhere('lastName', 'like', "%{$search}%")
+                                ->orWhere('fullName', 'like', "%{$search}%");
+                        });
+                    })
+                    ->orderBy('created_at')
+                    ->get()
+                    ->map(fn (Admission $admission) => [
+                        'id' => 'a-'.$admission->getKey(),
+                        'sortAt' => $admission->created_at,
+                        'name' => $admission->patient_id.' - '.($admission->patient->fullName ?? 'Unknown patient'),
+                        'meta' => ($admission->created_at?->format('D M j, g:i A') ?? '').' — Admission'.($admission->ward ? ': '.$admission->ward->name : ''),
+                        'status' => $admission->status,
+                    ])
+                    ->all(),
+            ])
+                ->sortBy('sortAt')
+                ->take(5)
+                ->map(fn (array $item) => [
+                    'id' => $item['id'],
+                    'name' => $item['name'],
+                    'meta' => $item['meta'],
+                    'status' => $item['status'],
                 ])
                 ->values()
                 ->all(),

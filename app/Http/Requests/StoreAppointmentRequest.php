@@ -6,6 +6,7 @@ use App\Models\Billing;
 use App\Models\Patient;
 use App\Models\PriceList;
 use App\Models\User;
+use App\Models\Ward;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -43,6 +44,7 @@ class StoreAppointmentRequest extends FormRequest
                         ->whereNotIn('status', ['started', 'completed', 'scheduled'])
                 ),
             ],
+            'destination' => ['nullable', Rule::in(['doctor', 'nurse', 'admission'])],
             'doctor_id' => [
                 'nullable',
                 'integer',
@@ -52,6 +54,13 @@ class StoreAppointmentRequest extends FormRequest
                 'nullable',
                 'integer',
                 Rule::in($allUserIds),
+            ],
+            'ward_id' => [
+                $this->input('destination') === 'admission' ? 'required' : 'nullable',
+                'integer',
+                Rule::exists(Ward::class, 'id')->where(
+                    fn ($query) => $query->where('team_id', $teamId)->where('is_ward', true)
+                ),
             ],
             'starts_at' => ['required', 'date', 'after:now'],
             'purpose' => ['nullable', 'string'],
