@@ -422,12 +422,18 @@ test('scheduling an admission requires a valid ward in the active team', functio
     expect(Admission::withoutGlobalScope('team')->count())->toBe(0);
 });
 
-test('the reception schedule includes admission events with their ward', function () {
+test('the reception schedule includes patient and destination details', function () {
     $user = User::factory()->create();
     $doctor = addTeamDoctor($user);
     $patient = teamPatientFor($user);
     $ward = Ward::factory()->ward()->create(['team_id' => $user->currentTeam->getKey(), 'name' => 'Maternity']);
+    $nurse = User::factory()->create();
     $billing = Billing::factory()->selfBillable()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'status' => 'paid',
+    ]);
+    $nursingBilling = Billing::factory()->selfBillable()->create([
         'team_id' => $user->currentTeam->getKey(),
         'patient_id' => $patient->slug,
         'status' => 'paid',
@@ -441,6 +447,16 @@ test('the reception schedule includes admission events with their ward', functio
         'billing_id' => $billing->getKey(),
         'starts_at' => now()->startOfDay()->setTime(9, 0),
         'ends_at' => now()->startOfDay()->setTime(9, 10),
+    ]);
+
+    Nursing::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patient->slug,
+        'nurse_id' => $nurse->getKey(),
+        'user_id' => $user->getKey(),
+        'billing_id' => $nursingBilling->getKey(),
+        'starts_at' => now()->startOfDay()->setTime(11, 0),
+        'ends_at' => now()->startOfDay()->setTime(11, 10),
     ]);
 
     Admission::factory()->create([
@@ -458,10 +474,23 @@ test('the reception schedule includes admission events with their ward', functio
         ->assertInertia(fn (Assert $page) => $page
             ->has('wardOptions', 1)
             ->where('wardOptions.0.name', 'Maternity')
-            ->has('dailyTimeline', 2)
+            ->has('dailyTimeline', 3)
             ->where('dailyTimeline.0.type', 'consultation')
-            ->where('dailyTimeline.1.type', 'admission')
-            ->where('dailyTimeline.1.wardName', 'Maternity')
-            ->where('dailyTimeline.1.status', 'pending'),
+            ->where('dailyTimeline.0.title', $patient->slug.' - '.$patient->fullName)
+            ->where('dailyTimeline.0.birthDate', $patient->birthDate?->format('Y-m-d'))
+            ->where('dailyTimeline.0.age', $patient->age)
+            ->where('dailyTimeline.0.gender', $patient->gender)
+            ->where('dailyTimeline.0.categoryName', $patient->category?->name)
+            ->where('dailyTimeline.0.destination', 'Consultation')
+            ->where('dailyTimeline.0.target', $doctor->name)
+            ->where('dailyTimeline.1.type', 'nursing')
+            ->where('dailyTimeline.1.destination', 'Nursing')
+            ->where('dailyTimeline.1.target', $nurse->name)
+            ->where('dailyTimeline.2.type', 'admission')
+            ->where('dailyTimeline.2.wardName', 'Maternity')
+            ->where('dailyTimeline.2.status', 'pending')
+            ->where('dailyTimeline.2.gender', $patient->gender)
+            ->where('dailyTimeline.2.destination', 'Admission')
+            ->where('dailyTimeline.2.target', 'Maternity'),
         );
 });

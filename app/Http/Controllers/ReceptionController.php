@@ -438,7 +438,7 @@ class ReceptionController extends Controller
                         ->orWhere('fullName', 'like', "%{$search}%");
                 });
             })
-            ->with(['patient.category'])
+            ->with(['patient.category', 'doctor'])
             ->orderBy('starts_at')
             ->get()
             ->map(fn (Appointment $appointment) => [
@@ -450,11 +450,14 @@ class ReceptionController extends Controller
                 'endsAt' => $appointment->ends_at?->format('g:i A') ?? null,
                 'status' => $appointment->status,
                 'type' => 'consultation',
+                'destination' => 'Consultation',
+                'target' => $appointment->doctor?->name,
                 'wardName' => null,
                 'color' => $appointment->calendarColor(),
                 'url' => route('reception.index', $teamSlug),
                 'birthDate' => $appointment->patient?->birthDate?->format('Y-m-d'),
                 'age' => $appointment->patient?->age,
+                'gender' => $appointment->patient?->gender,
                 'categoryName' => $appointment->patient?->category?->name,
             ]);
 
@@ -469,7 +472,7 @@ class ReceptionController extends Controller
                         ->orWhere('fullName', 'like', "%{$search}%");
                 });
             })
-            ->with(['patient.category'])
+            ->with(['patient.category', 'nurse'])
             ->orderBy('starts_at')
             ->get()
             ->map(fn (Nursing $nursing) => [
@@ -481,6 +484,8 @@ class ReceptionController extends Controller
                 'endsAt' => $nursing->ends_at?->format('g:i A') ?? null,
                 'status' => $nursing->status,
                 'type' => 'nursing',
+                'destination' => 'Nursing',
+                'target' => $nursing->nurse?->name,
                 'wardName' => null,
                 'color' => $nursing->calendarColor(),
                 'url' => route('nursing.records.view', [
@@ -489,6 +494,7 @@ class ReceptionController extends Controller
                 ]),
                 'birthDate' => $nursing->patient?->birthDate?->format('Y-m-d'),
                 'age' => $nursing->patient?->age,
+                'gender' => $nursing->patient?->gender,
                 'categoryName' => $nursing->patient?->category?->name,
             ]);
 
@@ -515,6 +521,8 @@ class ReceptionController extends Controller
                 'endsAt' => null,
                 'status' => $admission->status,
                 'type' => 'admission',
+                'destination' => 'Admission',
+                'target' => $admission->ward?->name,
                 'wardName' => $admission->ward?->name,
                 'color' => '#8b5cf6',
                 'url' => route('nursing.ward-rounds.view', [
@@ -523,6 +531,7 @@ class ReceptionController extends Controller
                 ]),
                 'birthDate' => $admission->patient?->birthDate?->format('Y-m-d'),
                 'age' => $admission->patient?->age,
+                'gender' => $admission->patient?->gender,
                 'categoryName' => $admission->patient?->category?->name,
             ]);
 

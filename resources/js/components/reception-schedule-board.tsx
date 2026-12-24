@@ -1,3 +1,10 @@
+import { useEffect, useState } from 'react';
+import Pagination from '@/components/pagination';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import type { ConsultationDailyTimelineEvent } from '@/types';
 
 type Props = {
@@ -124,157 +131,239 @@ export default function ReceptionScheduleBoard({
     events,
     onEventClick,
 }: Props) {
+    const [currentPage, setCurrentPage] = useState(1);
+    const [perPage, setPerPage] = useState(10);
     const sortedEvents = [...events].sort(
         (a, b) => parseTime(a.startsAt) - parseTime(b.startsAt),
     );
+    const lastPage = Math.max(1, Math.ceil(sortedEvents.length / perPage));
+    const activePage = Math.min(currentPage, lastPage);
+    const pageEvents = sortedEvents.slice(
+        (activePage - 1) * perPage,
+        activePage * perPage,
+    );
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [events]);
 
     return (
-        <div className="grid gap-4 md:grid-cols-3">
-            {LANES.map((lane) => {
-                const laneEvents = sortedEvents.filter(
-                    (event) => laneForEvent(event) === lane.key,
-                );
+        <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-3">
+                {LANES.map((lane) => {
+                    const laneEvents = sortedEvents.filter(
+                        (event) => laneForEvent(event) === lane.key,
+                    );
+                    const pageLaneEvents = pageEvents.filter(
+                        (event) => laneForEvent(event) === lane.key,
+                    );
 
-                return (
-                    <section
-                        key={lane.key}
-                        aria-label={lane.title}
-                        className="flex min-h-48 flex-col rounded-lg border bg-muted/20 p-3"
-                    >
-                        <header className="mb-3 border-l-[3px] pl-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                                <h3
-                                    className={`text-sm font-semibold ${lane.headerClass}`}
-                                >
-                                    {lane.title}
-                                </h3>
-                                <span
-                                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${lane.countClass}`}
-                                >
-                                    {laneEvents.length}
-                                </span>
-                            </div>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                {lane.description}
-                            </p>
-                        </header>
-
-                        <div className="flex flex-1 flex-col gap-2">
-                            {laneEvents.length === 0 ? (
-                                <p className="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
-                                    {lane.emptyText}
+                    return (
+                        <section
+                            key={lane.key}
+                            aria-label={lane.title}
+                            className="flex min-h-48 flex-col rounded-lg border bg-muted/20 p-3"
+                        >
+                            <header className="mb-3 border-l-[3px] pl-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <h3
+                                        className={`text-sm font-semibold ${lane.headerClass}`}
+                                    >
+                                        {lane.title}
+                                    </h3>
+                                    <span
+                                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${lane.countClass}`}
+                                    >
+                                        {laneEvents.length}
+                                    </span>
+                                </div>
+                                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                    {lane.description}
                                 </p>
-                            ) : (
-                                laneEvents.map((event) => {
-                                    const clickable =
-                                        lane.key !== 'admission' &&
-                                        Boolean(onEventClick);
-                                    const badge = categoryBadge(
-                                        event.categoryName,
-                                    );
+                            </header>
 
-                                    const content = (
-                                        <div className="w-full min-w-0">
-                                            <div className="flex flex-wrap items-baseline gap-x-1 text-xs text-muted-foreground">
-                                                <span className="font-semibold text-foreground">
-                                                    {event.startsAt}
-                                                </span>
-                                                {event.endsAt ? (
-                                                    <span>
-                                                        – {event.endsAt}
+                            <div className="flex flex-1 flex-col gap-2">
+                                {pageLaneEvents.length === 0 ? (
+                                    <p className="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                                        {laneEvents.length === 0
+                                            ? lane.emptyText
+                                            : 'No patients in this category on this page'}
+                                    </p>
+                                ) : (
+                                    pageLaneEvents.map((event) => {
+                                        const clickable =
+                                            lane.key !== 'admission' &&
+                                            Boolean(onEventClick);
+                                        const badge = categoryBadge(
+                                            event.categoryName,
+                                        );
+                                        const targetLabel =
+                                            event.type === 'admission'
+                                                ? 'Ward'
+                                                : event.type === 'nursing' ||
+                                                    event.type === 'anc'
+                                                  ? 'Nurse'
+                                                  : 'Consultant';
+                                        const handleClick = clickable
+                                            ? onEventClick
+                                            : undefined;
+
+                                        const content = (
+                                            <div className="w-full min-w-0">
+                                                <div className="flex flex-wrap items-baseline gap-x-1 text-xs text-muted-foreground">
+                                                    <span className="font-semibold text-foreground">
+                                                        {event.startsAt}
                                                     </span>
-                                                ) : null}
-                                            </div>
-
-                                            <div className="mt-1 w-full min-w-0">
-                                                <div className="text-sm leading-snug font-medium break-words text-foreground">
-                                                    {event.title}
+                                                    {event.endsAt ? (
+                                                        <span>
+                                                            – {event.endsAt}
+                                                        </span>
+                                                    ) : null}
                                                 </div>
-                                                {event.birthDate || event.age ? (
-                                                    <div className="mt-0.5 text-xs font-normal text-muted-foreground">
-                                                        (
-                                                        {event.birthDate
-                                                            ? `DOB: ${event.birthDate}`
-                                                            : null}
-                                                        {event.birthDate &&
-                                                        event.age
-                                                            ? ' · '
-                                                            : null}
-                                                        {event.age
-                                                            ? `Age: ${event.age}`
-                                                            : null}
-                                                        )
+
+                                                <div className="mt-1 w-full min-w-0">
+                                                    <div className="text-sm leading-snug font-medium break-words text-foreground">
+                                                        {event.title}
                                                     </div>
-                                                ) : null}
-                                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                                    <span
-                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}
-                                                    >
-                                                        {badge.label}
-                                                    </span>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    );
-
-                                    const className = [
-                                        'flex flex-col items-start rounded-lg border-l-[3px] bg-card px-2.5 py-2 shadow-sm',
-                                        clickable
-                                            ? 'cursor-pointer transition-shadow hover:shadow-md'
-                                            : '',
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' ');
-
-                                    const style = {
-                                        backgroundColor: `${event.color || '#64748b'}15`,
-                                        borderLeftColor:
-                                            event.color || '#64748b',
-                                    };
-
-                                    if (clickable && onEventClick) {
-                                        return (
-                                            <div
-                                                key={event.id}
-                                                role="button"
-                                                tabIndex={0}
-                                                onClick={() =>
-                                                    onEventClick(event)
-                                                }
-                                                onKeyDown={(keyboardEvent) => {
-                                                    if (
-                                                        keyboardEvent.key ===
-                                                            'Enter' ||
-                                                        keyboardEvent.key ===
-                                                            ' '
-                                                    ) {
-                                                        keyboardEvent.preventDefault();
-                                                        onEventClick(event);
-                                                    }
-                                                }}
-                                                className={className}
-                                                style={style}
-                                            >
-                                                {content}
                                             </div>
                                         );
-                                    }
 
-                                    return (
-                                        <div
-                                            key={event.id}
-                                            className={className}
-                                            style={style}
-                                        >
-                                            {content}
-                                        </div>
-                                    );
-                                })
-                            )}
-                        </div>
-                    </section>
-                );
-            })}
+                                        const className = [
+                                            'group flex flex-col items-start rounded-lg border-l-[3px] bg-card px-2.5 py-2 shadow-sm',
+                                            clickable
+                                                ? 'cursor-pointer transition-shadow hover:shadow-md'
+                                                : '',
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' ');
+
+                                        const style = {
+                                            backgroundColor: `${event.color || '#64748b'}15`,
+                                            borderLeftColor:
+                                                event.color || '#64748b',
+                                        };
+
+                                        return (
+                                            <Tooltip key={event.id}>
+                                                <TooltipTrigger asChild>
+                                                    <div
+                                                        role={
+                                                            handleClick
+                                                                ? 'button'
+                                                                : undefined
+                                                        }
+                                                        tabIndex={0}
+                                                        onClick={
+                                                            handleClick
+                                                                ? () =>
+                                                                      handleClick(
+                                                                          event,
+                                                                      )
+                                                                : undefined
+                                                        }
+                                                        onKeyDown={
+                                                            handleClick
+                                                                ? (
+                                                                      keyboardEvent,
+                                                                  ) => {
+                                                                      if (
+                                                                          keyboardEvent.key ===
+                                                                              'Enter' ||
+                                                                          keyboardEvent.key ===
+                                                                              ' '
+                                                                      ) {
+                                                                          keyboardEvent.preventDefault();
+                                                                          handleClick(
+                                                                              event,
+                                                                          );
+                                                                      }
+                                                                  }
+                                                                : undefined
+                                                        }
+                                                        className={className}
+                                                        style={style}
+                                                    >
+                                                        {content}
+                                                    </div>
+                                                </TooltipTrigger>
+                                                <TooltipContent
+                                                    align="start"
+                                                    side="bottom"
+                                                    className="space-y-2 border bg-popover p-3 text-popover-foreground shadow-md"
+                                                >
+                                                    <p className="font-semibold">
+                                                        Patient information
+                                                    </p>
+                                                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                                                        <dt className="text-muted-foreground">
+                                                            DOB
+                                                        </dt>
+                                                        <dd>
+                                                            {event.birthDate ??
+                                                                'Not recorded'}
+                                                        </dd>
+                                                        <dt className="text-muted-foreground">
+                                                            Age
+                                                        </dt>
+                                                        <dd>
+                                                            {event.age ??
+                                                                'Not recorded'}
+                                                        </dd>
+                                                        <dt className="text-muted-foreground">
+                                                            Gender
+                                                        </dt>
+                                                        <dd>
+                                                            {event.gender ??
+                                                                'Not recorded'}
+                                                        </dd>
+                                                        <dt className="text-muted-foreground">
+                                                            Category
+                                                        </dt>
+                                                        <dd>
+                                                            <span
+                                                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}
+                                                            >
+                                                                {badge.label}
+                                                            </span>
+                                                        </dd>
+                                                        <dt className="text-muted-foreground">
+                                                            Destination
+                                                        </dt>
+                                                        <dd>
+                                                            {event.destination}
+                                                        </dd>
+                                                        <dt className="text-muted-foreground">
+                                                            {targetLabel}
+                                                        </dt>
+                                                        <dd>
+                                                            {event.target ??
+                                                                'Not assigned'}
+                                                        </dd>
+                                                    </dl>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        );
+                                    })
+                                )}
+                            </div>
+                        </section>
+                    );
+                })}
+            </div>
+            <Pagination
+                meta={{
+                    currentPage: activePage,
+                    lastPage,
+                    perPage,
+                    total: sortedEvents.length,
+                }}
+                onPageChange={setCurrentPage}
+                onPerPageChange={(value) => {
+                    setPerPage(value);
+                    setCurrentPage(1);
+                }}
+            />
         </div>
     );
 }
