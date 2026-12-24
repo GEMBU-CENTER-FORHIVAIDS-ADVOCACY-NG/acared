@@ -289,7 +289,7 @@ export default function ReceptionScheduleBoard({
                                                 </TooltipTrigger>
                                                 <TooltipContent
                                                     align="start"
-                                                    side="bottom"
+                                                    side="left"
                                                     className="space-y-2 border bg-popover p-3 text-popover-foreground shadow-md"
                                                 >
                                                     <p className="font-semibold">
