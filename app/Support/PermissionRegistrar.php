@@ -60,6 +60,12 @@ class PermissionRegistrar
      */
     protected array $pagePermissions = [
         'view reception',
+
+        // Reception's own admission action: lets reception send a patient
+        // straight to a ward without holding any nursing/admission permission
+        // (which would also expose the Nursing sidebar group to reception).
+        'admit from reception',
+
         'view consultations',
         'view laboratories',
         'view lab-intake',
@@ -175,6 +181,10 @@ class PermissionRegistrar
         // Page-level permissions that do not follow the "{ability} {resource}" pattern
         if ($nameLower === 'adjust wallet') {
             return 'wallet';
+        }
+
+        if ($nameLower === 'admit from reception') {
+            return 'reception';
         }
 
         foreach ($this->policyAbilities as $ability) {

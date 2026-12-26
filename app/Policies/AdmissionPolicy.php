@@ -21,7 +21,10 @@ class AdmissionPolicy
 
     public function create(User $user): bool
     {
-        return $this->hasPermission($user, 'create admission');
+        // Reception schedules admissions from its own page with a dedicated
+        // permission, so it never needs the nursing admission permissions.
+        return $this->hasPermission($user, 'create admission')
+            || $this->hasPermission($user, 'admit from reception');
     }
 
     public function update(User $user, Admission $admission): bool

@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ArrowRightLeft } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -6,7 +7,18 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { discharge, index, view } from '@/routes/nursing/ward-rounds';
+import { Label } from '@/components/ui/label';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
+import { SelectNative } from '@/components/ui/select-native';
+import { Textarea } from '@/components/ui/textarea';
+import { discharge, index, transfer, view } from '@/routes/nursing/ward-rounds';
 
 type Bed = {
     id: number;
@@ -27,13 +39,34 @@ type Ward = {
     description: string | null;
     beds: Bed[];
 };
-export default function WardRoundShow({ ward }: { ward: Ward }) {
+type WardWithBeds = {
+    id: number;
+    name: string;
+    beds: { id: number; name: string }[];
+};
+export default function WardRoundShow({
+    ward,
+    allWards,
+}: {
+    ward: Ward;
+    allWards: WardWithBeds[];
+}) {
     const team = usePage().props.currentTeam?.slug ?? '';
     const [searchQuery, setSearchQuery] = useState('');
     const [dischargeModalOpen, setDischargeModalOpen] = useState(false);
     const [dischargingBed, setDischargingBed] = useState<Bed | null>(null);
     const [walletError, setWalletError] = useState<string | null>(null);
     const [dischargeProcessing, setDischargeProcessing] = useState(false);
+
+    // Transfer state
+    const [transferOpen, setTransferOpen] = useState(false);
+    const [showTransferConfirm, setShowTransferConfirm] = useState(false);
+    const [transferringBed, setTransferringBed] = useState<Bed | null>(null);
+    const [transferWardId, setTransferWardId] = useState('');
+    const [transferBedId, setTransferBedId] = useState('');
+    const [transferNotes, setTransferNotes] = useState('');
+    const [transferProcessing, setTransferProcessing] = useState(false);
+    const [transferError, setTransferError] = useState<string | null>(null);
 
     const currencySymbolProps = usePage().props.currencySymbol;
     const currencySymbol =
@@ -90,6 +123,86 @@ export default function WardRoundShow({ ward }: { ward: Ward }) {
                     setWalletError(errors.message ?? 'Something went wrong.');
                 },
                 onFinish: () => setDischargeProcessing(false),
+            },
+        );
+    }
+
+    // Available beds for the transfer target, grouped by ward. The bed the
+    // patient already occupies is occupied, so it is never offered as a target.
+    const transferTargetBeds = useMemo(
+        () => allWards.find((w) => String(w.id) === transferWardId)?.beds ?? [],
+        [allWards, transferWardId],
+    );
+
+    const canTransfer =
+        transferringBed?.admissionId != null &&
+        transferWardId !== '' &&
+        transferBedId !== '';
+
+    const transferTargetLabel = (() => {
+        const targetWard = allWards.find(
+            (w) => String(w.id) === transferWardId,
+        );
+        const targetBed = transferTargetBeds.find(
+            (b) => String(b.id) === transferBedId,
+        );
+
+        return targetWard && targetBed
+            ? `${targetWard.name}, bed ${targetBed.name}`
+            : 'the selected bed';
+    })();
+
+    function openTransfer(bed: Bed) {
+        setTransferringBed(bed);
+        setTransferWardId('');
+        setTransferBedId('');
+        setTransferNotes('');
+        setTransferError(null);
+        setShowTransferConfirm(false);
+        setTransferOpen(true);
+    }
+
+    function openTransferConfirm() {
+        if (!canTransfer) {
+            setTransferError('Select a target ward and target bed.');
+            return;
+        }
+
+        setTransferError(null);
+        setShowTransferConfirm(true);
+    }
+
+    function submitTransfer() {
+        if (!canTransfer || !transferringBed?.admissionId) return;
+
+        setTransferProcessing(true);
+        setTransferError(null);
+
+        router.patch(
+            transfer.url({
+                current_team: team,
+                admission: transferringBed.admissionId,
+            }),
+            {
+                ward_id: Number(transferWardId),
+                bed_id: Number(transferBedId),
+                notes: transferNotes || null,
+            },
+            {
+                preserveScroll: true,
+                onError: (errors: Record<string, string>) =>
+                    setTransferError(
+                        Object.values(errors)[0] ?? 'Something went wrong.',
+                    ),
+                onSuccess: () => {
+                    setShowTransferConfirm(false);
+                    setTransferOpen(false);
+                    setTransferringBed(null);
+                    setTransferWardId('');
+                    setTransferBedId('');
+                    setTransferNotes('');
+                },
+                onFinish: () => setTransferProcessing(false),
             },
         );
     }
@@ -188,29 +301,47 @@ export default function WardRoundShow({ ward }: { ward: Ward }) {
                                                           ).toLocaleDateString()
                                                         : '—'}
                                                 </p>
-                                                <Button size="sm" asChild>
-                                                    <Link
-                                                        href={view.url({
-                                                            current_team: team,
-                                                            admission:
-                                                                bed.admissionId,
-                                                        })}
+                                                <div className="flex flex-wrap gap-2">
+                                                    <Button size="sm" asChild>
+                                                        <Link
+                                                            href={view.url({
+                                                                current_team:
+                                                                    team,
+                                                                admission:
+                                                                    bed.admissionId,
+                                                            })}
+                                                        >
+                                                            Ward round
+                                                        </Link>
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            dischargeProcessing ||
+                                                            transferProcessing
+                                                        }
+                                                        onClick={() =>
+                                                            openTransfer(bed)
+                                                        }
                                                     >
-                                                        Ward round
-                                                    </Link>
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="destructive"
-                                                    disabled={
-                                                        dischargeProcessing
-                                                    }
-                                                    onClick={() =>
-                                                        openDischarge(bed)
-                                                    }
-                                                >
-                                                    Discharge
-                                                </Button>
+                                                        <ArrowRightLeft className="mr-1 h-3.5 w-3.5" />
+                                                        Transfer
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="destructive"
+                                                        disabled={
+                                                            dischargeProcessing ||
+                                                            transferProcessing
+                                                        }
+                                                        onClick={() =>
+                                                            openDischarge(bed)
+                                                        }
+                                                    >
+                                                        Discharge
+                                                    </Button>
+                                                </div>
                                             </>
                                         ) : (
                                             <p className="text-muted-foreground">
@@ -242,6 +373,128 @@ export default function WardRoundShow({ ward }: { ward: Ward }) {
                 destructive
                 processing={dischargeProcessing}
                 onConfirm={confirmDischarge}
+            />
+
+            {/* Transfer Patient Sheet */}
+            <Sheet
+                open={transferOpen}
+                onOpenChange={(open) => {
+                    if (!transferProcessing) {
+                        setTransferOpen(open);
+                    }
+                }}
+            >
+                <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
+                    <SheetHeader>
+                        <SheetTitle>Transfer patient</SheetTitle>
+                        <SheetDescription>
+                            Move{' '}
+                            {transferringBed?.patientName ?? 'this patient'}{' '}
+                            from {ward.name}, bed {transferringBed?.name ?? '—'}{' '}
+                            to another available bed.
+                        </SheetDescription>
+                    </SheetHeader>
+
+                    <div className="space-y-4 px-4 pb-6">
+                        <div className="space-y-1">
+                            <Label>Target ward</Label>
+                            <SelectNative
+                                aria-label="Target ward"
+                                value={transferWardId}
+                                placeholder="Select target ward…"
+                                onChange={(event) => {
+                                    setTransferWardId(event.target.value);
+                                    setTransferBedId('');
+                                }}
+                            >
+                                <option value="">Select target ward…</option>
+                                {allWards.map((w) => (
+                                    <option key={w.id} value={String(w.id)}>
+                                        {w.name} ({w.beds.length} beds
+                                        available)
+                                    </option>
+                                ))}
+                            </SelectNative>
+                        </div>
+
+                        <div className="space-y-1">
+                            <Label>Target bed</Label>
+                            <SelectNative
+                                aria-label="Target bed"
+                                value={transferBedId}
+                                placeholder="Select target bed…"
+                                onChange={(event) =>
+                                    setTransferBedId(event.target.value)
+                                }
+                                disabled={transferWardId === ''}
+                            >
+                                <option value="">
+                                    {transferWardId
+                                        ? 'Select target bed…'
+                                        : 'Select a ward first'}
+                                </option>
+                                {transferTargetBeds.map((bed) => (
+                                    <option key={bed.id} value={String(bed.id)}>
+                                        {bed.name}
+                                    </option>
+                                ))}
+                            </SelectNative>
+                        </div>
+
+                        <div className="space-y-1">
+                            <Label>Transfer notes (optional)</Label>
+                            <Textarea
+                                aria-label="Transfer notes"
+                                value={transferNotes}
+                                onChange={(event) =>
+                                    setTransferNotes(event.target.value)
+                                }
+                                placeholder="Reason for transfer…"
+                            />
+                        </div>
+
+                        {transferError && (
+                            <AlertError errors={[transferError]} />
+                        )}
+                    </div>
+
+                    <SheetFooter className="flex-row gap-2">
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            className="flex-1"
+                            disabled={transferProcessing}
+                            onClick={() => setTransferOpen(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            className="flex-1"
+                            onClick={openTransferConfirm}
+                            disabled={!canTransfer || transferProcessing}
+                        >
+                            Review transfer
+                        </Button>
+                    </SheetFooter>
+                </SheetContent>
+            </Sheet>
+
+            <ConfirmDialog
+                open={showTransferConfirm}
+                onOpenChange={(open) => {
+                    if (!open && !transferProcessing) {
+                        setShowTransferConfirm(false);
+                    }
+                }}
+                title="Transfer patient"
+                description={`Transfer ${transferringBed?.patientName ?? transferringBed?.patientId ?? 'this patient'} from ${ward.name}, bed ${transferringBed?.name ?? '—'} to ${transferTargetLabel}?`}
+                confirmLabel={
+                    transferProcessing ? 'Transferring...' : 'Transfer patient'
+                }
+                destructive
+                processing={transferProcessing}
+                onConfirm={submitTransfer}
             />
         </>
     );

@@ -10,6 +10,8 @@ use App\Models\Nursing;
 use App\Models\Patient;
 use App\Models\User;
 use App\Models\Ward;
+use App\Support\PermissionRegistrar;
+use Database\Seeders\RoleSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
@@ -493,4 +495,21 @@ test('the reception schedule includes patient and destination details', function
             ->where('dailyTimeline.2.destination', 'Admission')
             ->where('dailyTimeline.2.target', 'Maternity'),
         );
+});
+
+test('the receptionist role admits patients with its own permission', function () {
+    app(PermissionRegistrar::class)->syncPermissions();
+
+    $this->seed(RoleSeeder::class);
+
+    $receptionist = Role::findByName('Receptionist');
+
+    expect($receptionist->hasPermissionTo('admit from reception'))->toBeTrue()
+        // the schedule form's Nurse destination still creates a Nursing record
+        ->and($receptionist->hasPermissionTo('create nursing'))->toBeTrue()
+        // ...without the permissions that expose the Nursing sidebar group
+        ->and($receptionist->hasPermissionTo('create admission'))->toBeFalse()
+        ->and($receptionist->hasPermissionTo('viewAny admission'))->toBeFalse()
+        ->and($receptionist->hasPermissionTo('view nursing'))->toBeFalse()
+        ->and(app(PermissionRegistrar::class)->extractResourceFromPermission('admit from reception'))->toBe('reception');
 });

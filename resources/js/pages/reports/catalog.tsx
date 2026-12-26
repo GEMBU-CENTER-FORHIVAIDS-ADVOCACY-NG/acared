@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/card';
 import { priceList, wallet } from '@/routes/reports';
 import { index as categorySalesSummaryIndex } from '@/routes/reports/category-sales-summary';
+import { index as discountsIndex } from '@/routes/reports/discounts';
 import { index as clinicalIndex } from '@/routes/reports/clinical';
 import { index as couponUsagesIndex } from '@/routes/reports/coupon-usages';
 import { index as financialReportsIndex } from '@/routes/reports/financial';
@@ -42,11 +43,16 @@ const reportUrls: Record<
         salesIndex.url({ current_team: team, dimension: 'patient' }),
     'sales:method': (team) =>
         salesIndex.url({ current_team: team, dimension: 'method' }),
-    'category-sales-summary': (team) => categorySalesSummaryIndex.url({ current_team: team }),
-    'payment-method-sales-summary': (team) => paymentMethodSalesSummaryIndex.url({ current_team: team }),
+    'category-sales-summary': (team) =>
+        categorySalesSummaryIndex.url({ current_team: team }),
+    'payment-method-sales-summary': (team) =>
+        paymentMethodSalesSummaryIndex.url({ current_team: team }),
     'coupon-usages': (team) => couponUsagesIndex.url({ current_team: team }),
+    discounts: (team) => discountsIndex.url({ current_team: team }),
     wallet: (team) => wallet.url({ current_team: team }),
     'price-list': (team) => priceList.url({ current_team: team }),
+    'clinical:appointments': (team) =>
+        clinicalIndex.url({ current_team: team, report: 'appointments' }),
     'clinical:complaints': (team) =>
         clinicalIndex.url({ current_team: team, report: 'complaints' }),
     'clinical:diagnoses': (team) =>

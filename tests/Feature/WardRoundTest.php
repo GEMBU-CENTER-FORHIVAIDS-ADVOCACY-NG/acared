@@ -158,6 +158,118 @@ test('admitting to an occupied bed is rejected', function () {
         ->assertStatus(422);
 });
 
+test('an admitted patient can be transferred to another bed', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+
+    $fromWard = Ward::factory()->ward()->create(['team_id' => $team->getKey(), 'name' => 'General']);
+    $fromBed = Ward::factory()->bed($fromWard)->create(['team_id' => $team->getKey(), 'status' => 'occupied']);
+    $toWard = Ward::factory()->ward()->create(['team_id' => $team->getKey(), 'name' => 'ICU']);
+    $toBed = Ward::factory()->bed($toWard)->create(['team_id' => $team->getKey(), 'status' => 'available']);
+
+    $patient = Patient::factory()->create([
+        'team_id' => $team->getKey(),
+        'category_id' => Category::factory()->create(['team_id' => $team->getKey()])->getKey(),
+    ]);
+
+    $admission = Admission::factory()->create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $patient->slug,
+        'doctor_id' => $user->getKey(),
+        'ward_id' => $fromWard->getKey(),
+        'bed_id' => $fromBed->getKey(),
+        'status' => 'admitted',
+    ]);
+
+    $this->actingAs($user)
+        ->patch(wardRoundUrl($user, '/admissions/'.$admission->getKey().'/transfer'), [
+            'ward_id' => $toWard->getKey(),
+            'bed_id' => $toBed->getKey(),
+            'notes' => 'Needs closer monitoring',
+        ])
+        ->assertRedirect(wardRoundUrl($user, '/'.$toWard->getKey()));
+
+    $admission->refresh();
+    expect((int) $admission->ward_id)->toBe($toWard->getKey())
+        ->and((int) $admission->bed_id)->toBe($toBed->getKey());
+
+    $fromBed->refresh();
+    $toBed->refresh();
+    expect($fromBed->status)->toBe('available')
+        ->and($toBed->status)->toBe('occupied');
+});
+
+test('transferring into an occupied bed is rejected', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+
+    $ward = Ward::factory()->ward()->create(['team_id' => $team->getKey()]);
+    $currentBed = Ward::factory()->bed($ward)->create(['team_id' => $team->getKey(), 'status' => 'occupied']);
+    $takenBed = Ward::factory()->bed($ward)->create(['team_id' => $team->getKey(), 'status' => 'occupied']);
+
+    $patient = Patient::factory()->create([
+        'team_id' => $team->getKey(),
+        'category_id' => Category::factory()->create(['team_id' => $team->getKey()])->getKey(),
+    ]);
+
+    $admission = Admission::factory()->create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $patient->slug,
+        'doctor_id' => $user->getKey(),
+        'ward_id' => $ward->getKey(),
+        'bed_id' => $currentBed->getKey(),
+        'status' => 'admitted',
+    ]);
+
+    $this->actingAs($user)
+        ->patch(wardRoundUrl($user, '/admissions/'.$admission->getKey().'/transfer'), [
+            'ward_id' => $ward->getKey(),
+            'bed_id' => $takenBed->getKey(),
+            'notes' => null,
+        ])
+        ->assertStatus(422);
+
+    expect((int) $admission->fresh()->bed_id)->toBe($currentBed->getKey());
+});
+
+test('the ward page lists available beds as transfer targets', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+
+    $ward = Ward::factory()->ward()->create(['team_id' => $team->getKey(), 'name' => 'General']);
+    $occupied = Ward::factory()->bed($ward)->create(['team_id' => $team->getKey(), 'status' => 'occupied']);
+    $free = Ward::factory()->bed($ward)->create(['team_id' => $team->getKey(), 'status' => 'available']);
+
+    $otherWard = Ward::factory()->ward()->create(['team_id' => $team->getKey(), 'name' => 'ICU']);
+    $otherFree = Ward::factory()->bed($otherWard)->create(['team_id' => $team->getKey(), 'status' => 'available']);
+
+    $patient = Patient::factory()->create([
+        'team_id' => $team->getKey(),
+        'category_id' => Category::factory()->create(['team_id' => $team->getKey()])->getKey(),
+    ]);
+
+    Admission::factory()->create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $patient->slug,
+        'doctor_id' => $user->getKey(),
+        'ward_id' => $ward->getKey(),
+        'bed_id' => $occupied->getKey(),
+        'status' => 'admitted',
+    ]);
+
+    $this->actingAs($user)
+        ->get(wardRoundUrl($user, '/'.$ward->getKey()))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('nursing/ward-rounds/show')
+            ->has('allWards', 2)
+            ->where('allWards.0.name', 'General')
+            ->where('allWards.0.beds', fn ($beds): bool => collect($beds)->pluck('id')->all() === [$free->getKey()])
+            ->where('allWards.1.name', 'ICU')
+            ->where('allWards.1.beds', fn ($beds): bool => collect($beds)->pluck('id')->all() === [$otherFree->getKey()])
+        );
+});
+
 test('clinical records can be managed during a ward round', function () {
     $user = User::factory()->create();
     $admission = wardRoundAdmission($user);

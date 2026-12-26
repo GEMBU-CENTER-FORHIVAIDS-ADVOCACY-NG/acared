@@ -360,7 +360,13 @@ class RoleSeeder extends Seeder
         $permissions = array_merge($permissions, $this->getAbilitiesFor('payment', ['viewAny', 'view']));
 
         // Admissions - receptionists can route patients directly to a ward
-        $permissions = array_merge($permissions, $this->getAbilitiesFor('admission', ['viewAny', 'view', 'create']));
+        // from the schedule form, using a reception-owned permission instead
+        // of the admission permissions (those also come with the Nursing
+        // sidebar group, which reception must not see).
+        $permissions[] = 'admit from reception';
+
+        // The schedule form's Nurse destination creates a Nursing record
+        $permissions = array_merge($permissions, $this->getAbilitiesFor('nursing', ['create']));
 
         // Page-level permissions
         $permissions[] = 'view reception';
