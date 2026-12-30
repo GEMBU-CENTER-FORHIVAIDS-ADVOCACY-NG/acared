@@ -45,7 +45,7 @@ class SalesReportController extends Controller
                 count($items),
                 $filters['perPage'],
                 $request->input('page', 1),
-                ['path' => $request->url(), 'queryStrings' => $request->query()]
+                ['path' => $request->url(), 'query' => $request->query()]
             )->through(fn (object $record) => $this->aggregatedItemRow($record));
         } elseif ($dimension === 'patient') {
             $rows = $this->aggregatedPatientQuery($filters)
@@ -72,6 +72,7 @@ class SalesReportController extends Controller
             'summary' => $this->summary($dimension, $filters),
             'groupTotals' => $this->groupTotals($dimension, $filters),
             'filters' => $filters,
+            'priceListCategories' => $dimension === 'item' ? $this->priceListCategories() : [],
             'dimensions' => self::DIMENSIONS,
             'currencySymbol' => DashboardCurrency::symbol(),
         ]);
@@ -91,6 +92,7 @@ class SalesReportController extends Controller
                 fputcsv($output, ['Item', 'Quantity', 'Cost', 'Price', 'Subtotal'], ',', '"', '\\');
 
                 foreach ($items as $item) {
+                    $item = (array) $item;
                     fputcsv($output, [
                         $item['item_name'] ?? 'Unknown item',
                         $item['quantity'],
@@ -153,7 +155,7 @@ class SalesReportController extends Controller
     }
 
     /**
-     * @param  array{from: string, to: string, q: string, perPage: int}  $filters
+     * @param  array{from: string, to: string, q: string, category_id: string, perPage: int}  $filters
      * @return array<string, float|int>
      */
     private function summary(string $dimension, array $filters): array
@@ -206,7 +208,7 @@ class SalesReportController extends Controller
     }
 
     /**
-     * @param  array{from: string, to: string, q: string, perPage: int}  $filters
+     * @param  array{from: string, to: string, q: string, category_id: string, perPage: int}  $filters
      * @return Builder<Model>
      */
     private function query(string $dimension, array $filters): Builder
@@ -218,7 +220,7 @@ class SalesReportController extends Controller
                 ->whereExists(function (QueryBuilder $query) use ($filters): void {
                     $query->from('billings')
                         ->whereColumn('billings.billable_id', 'lines.lineable_id')
-                        ->whereColumn('billings.billable_type', 'lines.lineable_type')
+                        ->whereColumn('billings.category_id', 'lines.lineable_type')
                         ->where('billings.status', 'paid')
                         ->whereExists(function (QueryBuilder $q) use ($filters): void {
                             $q->from('payments')
@@ -255,7 +257,7 @@ class SalesReportController extends Controller
     }
 
     /**
-     * @param  array{from: string, to: string, q: string, perPage: int}  $filters
+     * @param  array{from: string, to: string, q: string, category_id: string, perPage: int}  $filters
      * @return array<int, array<string, mixed>>
      */
     private function aggregatedItemQuery(array $filters): array
@@ -273,6 +275,12 @@ class SalesReportController extends Controller
             ->where('lines.paid', true)
             ->where('lines.unitPrice', '<>', 0)
             ->join('price_lists as pl', 'pl.id', '=', 'lines.price_list_id')
+            ->when($filters['category_id'] !== '', function (QueryBuilder $query) use ($filters): void {
+                $query->whereRaw(
+                    'CASE WHEN pl.is_category = 1 THEN pl.id ELSE pl.category_id END = ?',
+                    [(int) $filters['category_id']],
+                );
+            })
             ->when($filters['q'] !== '', function (QueryBuilder $query) use ($filters): void {
                 $search = '%'.$filters['q'].'%';
                 $query->where('pl.name', 'like', $search);
@@ -312,6 +320,12 @@ class SalesReportController extends Controller
             ->where('lines.paid', true)
             ->where('lines.unitPrice', '<>', 0)
             ->join('price_lists as pl', 'pl.id', '=', 'lines.price_list_id')
+            ->when($filters['category_id'] !== '', function (QueryBuilder $query) use ($filters): void {
+                $query->whereRaw(
+                    'CASE WHEN pl.is_category = 1 THEN pl.id ELSE pl.category_id END = ?',
+                    [(int) $filters['category_id']],
+                );
+            })
             ->when($filters['q'] !== '', function (QueryBuilder $query) use ($filters): void {
                 $search = '%'.$filters['q'].'%';
                 $query->where('pl.name', 'like', $search);
@@ -367,7 +381,7 @@ class SalesReportController extends Controller
     }
 
     /**
-     * @param  array{from: string, to: string, q: string, perPage: int}  $filters
+     * @param  array{from: string, to: string, q: string, category_id: string, perPage: int}  $filters
      */
     private function aggregatedPatientQuery(array $filters): QueryBuilder
     {
@@ -410,7 +424,7 @@ class SalesReportController extends Controller
     }
 
     /**
-     * @param  array{from: string, to: string, q: string, perPage: int}  $filters
+     * @param  array{from: string, to: string, q: string, category_id: string, perPage: int}  $filters
      */
     private function aggregatedPaymentMethodQuery(array $filters): QueryBuilder
     {
@@ -456,7 +470,7 @@ class SalesReportController extends Controller
     }
 
     /**
-     * @param  array{from: string, to: string, q: string, perPage: int}  $filters
+     * @param  array{from: string, to: string, q: string, category_id: string, perPage: int}  $filters
      * @return Builder<Model>
      */
     private function orderedQuery(string $dimension, array $filters): Builder
@@ -592,7 +606,7 @@ class SalesReportController extends Controller
     }
 
     /**
-     * @param  array{from: string, to: string, q: string, perPage: int}  $filters
+     * @param  array{from: string, to: string, q: string, category_id: string, perPage: int}  $filters
      * @return array<string, array<string, float>>
      */
     private function groupTotals(string $dimension, array $filters): array
@@ -696,13 +710,14 @@ class SalesReportController extends Controller
         $totals[$label]['infantFormula'] += (float) $row->infant_formula;
     }
 
-    /** @return array{from: string, to: string, q: string, perPage: int} */
+    /** @return array{from: string, to: string, q: string, category_id: string, perPage: int} */
     private function filters(Request $request): array
     {
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'category_id' => ['nullable', 'integer', 'min:1'],
             'perPage' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
         ]);
 
@@ -710,7 +725,23 @@ class SalesReportController extends Controller
             'from' => $validated['from'] ?? today()->toDateString(),
             'to' => $validated['to'] ?? today()->toDateString(),
             'q' => trim((string) ($validated['q'] ?? '')),
+            'category_id' => trim((string) ($validated['category_id'] ?? '')),
             'perPage' => (int) ($validated['perPage'] ?? 25),
         ];
+    }
+
+    /** @return list<array{value: string, label: string}> */
+    private function priceListCategories(): array
+    {
+        return PriceList::query()
+            ->where('is_category', true)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (PriceList $category): array => [
+                'value' => (string) $category->getKey(),
+                'label' => $category->name,
+            ])
+            ->values()
+            ->all();
     }
 }

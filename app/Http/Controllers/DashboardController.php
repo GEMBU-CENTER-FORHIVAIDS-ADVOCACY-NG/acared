@@ -77,7 +77,7 @@ class DashboardController extends Controller
         $ageCounts = DashboardTenant::apply(Patient::query())
             ->whereBetween('created_at', [$start, $end])
             ->selectRaw(
-                'SUM(CASE WHEN birthDate <= ? THEN 1 ELSE 0 END) AS adults, SUM(CASE WHEN birthDate > ? THEN 1 ELSE 0 END) AS children, SUM(CASE WHEN birthDate IS NULL THEN 1 ELSE 0 END) AS unknown',
+                'SUM(CASE WHEN birthDate <= ? THEN 1 ELSE 0 END) AS adults, SUM(CASE WHEN birthDate > ? THEN 1 ELSE 0 END) AS children',
                 [$adultCutoff, $adultCutoff],
             )
             ->first();
@@ -168,7 +168,6 @@ class DashboardController extends Controller
             'patientsByAge' => [
                 ['label' => 'Adults (18+)', 'value' => (int) ($ageCounts->adults ?? 0)],
                 ['label' => 'Children (under 18)', 'value' => (int) ($ageCounts->children ?? 0)],
-                ['label' => 'Unknown age', 'value' => (int) ($ageCounts->unknown ?? 0)],
             ],
             'revenue' => [
                 'labels' => array_column($buckets, 'label'),

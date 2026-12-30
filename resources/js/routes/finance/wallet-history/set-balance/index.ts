@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\WalletHistoryController::bulk
-* @see app/Http/Controllers/WalletHistoryController.php:491
+* @see app/Http/Controllers/WalletHistoryController.php:519
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance/bulk'
 */
@@ -17,7 +17,7 @@ bulk.definition = {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::bulk
-* @see app/Http/Controllers/WalletHistoryController.php:491
+* @see app/Http/Controllers/WalletHistoryController.php:519
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance/bulk'
 */
@@ -49,7 +49,7 @@ bulk.url = (args?: { current_team?: string | number } | [current_team: string | 
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::bulk
-* @see app/Http/Controllers/WalletHistoryController.php:491
+* @see app/Http/Controllers/WalletHistoryController.php:519
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance/bulk'
 */
@@ -60,7 +60,7 @@ bulk.post = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::bulk
-* @see app/Http/Controllers/WalletHistoryController.php:491
+* @see app/Http/Controllers/WalletHistoryController.php:519
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance/bulk'
 */
@@ -71,7 +71,7 @@ const bulkForm = (args?: { current_team?: string | number } | [current_team: str
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::bulk
-* @see app/Http/Controllers/WalletHistoryController.php:491
+* @see app/Http/Controllers/WalletHistoryController.php:519
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance/bulk'
 */

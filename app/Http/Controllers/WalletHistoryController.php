@@ -10,6 +10,7 @@ use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\PriceList;
 use App\Models\WalletHistory;
+use App\Service\DashboardCurrency;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -332,6 +333,33 @@ class WalletHistoryController extends Controller
 
         return Inertia::render('finance/wallet-history/show', [
             'history' => $this->serialize($wallet_history, $wallet_history->billing),
+        ]);
+    }
+
+    /**
+     * Show everything recorded about one wallet transaction: the wallet it
+     * moved, the patient the billing was raised for, the line items and who
+     * paid.
+     */
+    public function details(Request $request, string $current_team, WalletHistory $wallet_history): Response
+    {
+        $wallet_history->load([
+            'patient',
+            'user',
+            'method',
+            'team',
+            'lines.priceList',
+            'billing.patient',
+            'billing.payments.method',
+            'billing.payments.user',
+            'payment.billing.patient',
+            'payment.billing.payments.method',
+            'payment.billing.payments.user',
+        ]);
+
+        return Inertia::render('finance/wallet-history/details', [
+            'currencySymbol' => DashboardCurrency::symbol(),
+            'history' => $this->detailsPayload($wallet_history),
         ]);
     }
 
@@ -752,6 +780,99 @@ class WalletHistoryController extends Controller
             'balance' => (float) $history->balance,
             'createdAt' => $history->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Serialize a wallet transaction for the details page.
+     *
+     * @return array<string, mixed>
+     */
+    private function detailsPayload(WalletHistory $history): array
+    {
+        // A wallet used to settle a billing points at its payment, while a
+        // deposit or withdrawal raises its own billing.
+        $billing = $history->payment->billing ?? $history->billing;
+        $billedFor = $billing?->patient;
+
+        $lines = $history->lines->isNotEmpty()
+            ? $history->lines
+            : ($billing->lines ?? collect());
+
+        $lineItems = $lines->map(fn (Line $line): array => [
+            'id' => $line->getKey(),
+            'name' => $line->priceList?->name,
+            'quantity' => (float) ($line->quantity ?? 1),
+            'unitPrice' => (float) $line->unitPrice,
+            'totalPrice' => (float) ($line->quantity ? $line->quantity * (float) $line->unitPrice : (float) $line->unitPrice),
+        ])->values();
+
+        $payments = $billing?->payments
+            ->map(fn (Payment $payment): array => [
+                'id' => $payment->getKey(),
+                'method' => $payment->method?->name,
+                'patientId' => $payment->patient_id,
+                'total' => $this->paymentTotal($payment),
+                'recordedBy' => $payment->user?->name,
+                'createdAt' => $payment->created_at?->toIso8601String(),
+            ])
+            ->values();
+
+        // Older wallet transactions carry no payments, so fall back to the
+        // single method stored on the history itself.
+        if ($payments === null || $payments->isEmpty()) {
+            $payments = collect([[
+                'id' => $history->getKey(),
+                'method' => $history->method?->name,
+                'patientId' => $history->patient_id,
+                'total' => (float) ($history->credit ?: $history->debit),
+                'recordedBy' => $history->user?->name,
+                'createdAt' => $history->created_at?->toIso8601String(),
+            ]]);
+        }
+
+        $methodName = $payments
+            ->pluck('method')
+            ->filter()
+            ->unique()
+            ->implode(', ');
+
+        return [
+            'id' => $history->getKey(),
+            'type' => $history->credit > 0 ? 'credit' : ($history->debit > 0 ? 'debit' : 'adjustment'),
+            'credit' => (float) $history->credit,
+            'debit' => (float) $history->debit,
+            'balanceChange' => (float) $history->balance,
+            'balanceAfter' => (float) ($history->patient->wallet ?? 0),
+            'methodName' => $methodName !== '' ? $methodName : $history->method?->name,
+            'recordedBy' => $history->user?->name,
+            'createdAt' => $history->created_at?->toIso8601String(),
+            'walletOwner' => [
+                'patientId' => $history->patient_id,
+                'patientName' => $history->patient?->fullName,
+            ],
+            'billedFor' => $billing === null ? null : [
+                'patientId' => $billing->patient_id,
+                'patientName' => $billedFor?->fullName,
+            ],
+            'billingId' => $billing?->getKey(),
+            'billableType' => $billing?->billable_type ? class_basename($billing->billable_type) : 'Deposit',
+            'lines' => $lineItems->all(),
+            'payments' => $payments->values()->all(),
+        ];
+    }
+
+    /**
+     * Total value recorded on a payment, across every method column.
+     */
+    private function paymentTotal(Payment $payment): float
+    {
+        return abs(
+            (float) $payment->amount
+            + (float) $payment->discount_amount
+            + (float) $payment->wallet
+            + (float) $payment->mercy_fund
+            + (float) $payment->infant_formula
+        );
     }
 
     /**

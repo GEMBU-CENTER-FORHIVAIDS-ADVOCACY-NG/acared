@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Banknote, Eye, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Banknote, Eye, Info, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import BillingController from '@/actions/App/Http/Controllers/BillingController';
 import AlertError from '@/components/alert-error';
@@ -409,6 +409,22 @@ export default function BillingHistory({
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem
+                                                            asChild
+                                                        >
+                                                            <Link
+                                                                href={BillingController.details.url(
+                                                                    [
+                                                                        teamSlug ??
+                                                                            '',
+                                                                        billing.id,
+                                                                    ],
+                                                                )}
+                                                            >
+                                                                <Info className="mr-2 h-4 w-4" />
+                                                                Details
+                                                            </Link>
+                                                        </DropdownMenuItem>
                                                         <DropdownMenuItem
                                                             asChild
                                                         >

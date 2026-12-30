@@ -25,6 +25,20 @@ test('authenticated users can visit the dashboard', function () {
     $response->assertOk();
 });
 
+test('dashboard age distribution excludes patients with unknown age', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->has('patientsByAge', 2)
+            ->where('patientsByAge.0.label', 'Adults (18+)')
+            ->where('patientsByAge.1.label', 'Children (under 18)')
+        );
+});
+
 test('dashboard includes pending invitations for the authenticated user', function () {
     $owner = User::factory()->create(['name' => 'Taylor Otwell']);
     $invitedUser = User::factory()->create(['email' => 'invited@example.com']);

@@ -282,6 +282,29 @@ class BillingController extends Controller
     }
 
     /**
+     * Show everything recorded about one billing: the patient it was raised
+     * for, its line items and who paid it.
+     */
+    public function details(Request $request, string $current_team, Billing $billing): Response
+    {
+        $billing->load([
+            'patient',
+            'user',
+            'payments.method',
+            'payments.user',
+            'lines.priceList',
+            'billable' => function (MorphTo $morphTo): void {
+                $morphTo->morphWith([WalletHistory::class => ['method']]);
+            },
+        ]);
+
+        return Inertia::render('finance/billings/details', [
+            'currencySymbol' => DashboardCurrency::symbol(),
+            'billing' => $this->detailsPayload($billing),
+        ]);
+    }
+
+    /**
      * Create a patient (or reuse an existing one) and raise their invoices.
      */
     public function newBilling(Request $request): RedirectResponse
@@ -805,6 +828,69 @@ class BillingController extends Controller
                 'infantFormula' => (float) $payment->infant_formula,
             ])->values(),
         ];
+    }
+
+    /**
+     * Serialize a billing for the details page.
+     *
+     * @return array<string, mixed>
+     */
+    private function detailsPayload(Billing $billing): array
+    {
+        $lines = $billing->lines->map(fn (Line $line): array => [
+            'id' => $line->getKey(),
+            'name' => $line->priceList?->name,
+            'quantity' => (float) ($line->quantity ?? 1),
+            'unitPrice' => (float) $line->unitPrice,
+            'totalPrice' => (float) ($line->quantity ? $line->quantity * (float) $line->unitPrice : (float) $line->unitPrice),
+        ])->values();
+
+        $payments = $billing->payments->map(fn (Payment $payment): array => [
+            'id' => $payment->getKey(),
+            'method' => $payment->method?->name,
+            // The wallet column can be drawn from another patient's wallet.
+            'patientId' => $payment->patient_id,
+            'amount' => (float) $payment->amount,
+            'discountAmount' => (float) $payment->discount_amount,
+            'wallet' => (float) $payment->wallet,
+            'mercyFund' => (float) $payment->mercy_fund,
+            'infantFormula' => (float) $payment->infant_formula,
+            'total' => $this->paymentTotal($payment),
+            'recordedBy' => $payment->user?->name,
+            'createdAt' => $payment->created_at?->toIso8601String(),
+        ])->values();
+
+        return [
+            'id' => $billing->getKey(),
+            'status' => $billing->status,
+            'total' => (float) $billing->total,
+            'subtotal' => (float) $lines->sum('totalPrice'),
+            'discountTotal' => (float) $payments->sum('discountAmount'),
+            'walletTotal' => (float) $payments->sum('wallet'),
+            'paidTotal' => (float) $payments->sum('total'),
+            'billableType' => $billing->billable_type ? class_basename($billing->billable_type) : null,
+            'patientId' => $billing->patient_id,
+            'patientName' => $billing->patient?->fullName,
+            'patientWallet' => (float) ($billing->patient->wallet ?? 0),
+            'recordedBy' => $billing->user?->name,
+            'method' => $this->paymentMethod($billing),
+            'createdAt' => $billing->created_at?->toIso8601String(),
+            'paidAt' => $billing->payments->max('created_at')?->toIso8601String(),
+            'lines' => $lines->all(),
+            'payments' => $payments->all(),
+        ];
+    }
+
+    /**
+     * Total value recorded on a payment, across every method column.
+     */
+    private function paymentTotal(Payment $payment): float
+    {
+        return (float) $payment->amount
+            + (float) $payment->discount_amount
+            + (float) $payment->wallet
+            + (float) $payment->mercy_fund
+            + (float) $payment->infant_formula;
     }
 
     /**

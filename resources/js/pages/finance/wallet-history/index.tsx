@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowRightLeft,
     FileText,
+    Info,
     MoreHorizontal,
     Trash2,
     WalletCards,
@@ -46,6 +47,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import WalletHistory, {
+    details as detailsRoute,
     show as showReceipt,
 } from '@/routes/finance/wallet-history';
 
@@ -257,9 +259,7 @@ export default function WalletHistoryIndex({
     const [setBalanceSearchOpen, setSetBalanceSearchOpen] = useState(false);
     const [setBalanceSearchLoading, setSetBalanceSearchLoading] =
         useState(false);
-    const [setBalanceError, setSetBalanceError] = useState<string | null>(
-        null,
-    );
+    const [setBalanceError, setSetBalanceError] = useState<string | null>(null);
     const [setBalanceFieldErrors, setSetBalanceFieldErrors] = useState<
         Record<string, string>
     >({});
@@ -548,9 +548,7 @@ export default function WalletHistoryIndex({
         const handleClick = (event: MouseEvent) => {
             if (
                 setBalanceContainerRef.current &&
-                !setBalanceContainerRef.current.contains(
-                    event.target as Node,
-                )
+                !setBalanceContainerRef.current.contains(event.target as Node)
             )
                 setSetBalanceSearchOpen(false);
         };
@@ -1174,6 +1172,21 @@ export default function WalletHistoryIndex({
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem
+                                                            asChild
+                                                        >
+                                                            <Link
+                                                                href={detailsRoute(
+                                                                    {
+                                                                        wallet_history:
+                                                                            row.id,
+                                                                    },
+                                                                )}
+                                                            >
+                                                                <Info className="mr-2 h-4 w-4" />
+                                                                Details
+                                                            </Link>
+                                                        </DropdownMenuItem>
                                                         <DropdownMenuItem
                                                             asChild
                                                         >
@@ -2465,39 +2478,39 @@ export default function WalletHistoryIndex({
                                     }}
                                 />
                                 {setBalanceSearchOpen && (
-                                        <div className="absolute right-0 left-0 z-50 mt-1 max-h-60 overflow-auto rounded-md border bg-popover shadow-lg">
-                                            {setBalanceSearchLoading && (
+                                    <div className="absolute right-0 left-0 z-50 mt-1 max-h-60 overflow-auto rounded-md border bg-popover shadow-lg">
+                                        {setBalanceSearchLoading && (
+                                            <div className="px-3 py-2 text-xs text-muted-foreground">
+                                                Searching…
+                                            </div>
+                                        )}
+                                        {!setBalanceSearchLoading &&
+                                            setBalanceSearchResults.length ===
+                                                0 &&
+                                            setBalanceSearchQuery?.trim() && (
                                                 <div className="px-3 py-2 text-xs text-muted-foreground">
-                                                    Searching…
+                                                    No patients found.
                                                 </div>
                                             )}
-                                            {!setBalanceSearchLoading &&
-                                                setBalanceSearchResults.length ===
-                                                    0 &&
-                                                setBalanceSearchQuery?.trim() && (
-                                                    <div className="px-3 py-2 text-xs text-muted-foreground">
-                                                        No patients found.
-                                                    </div>
-                                                )}
-                                            {setBalanceSearchResults.map(
-                                                (patient) => (
-                                                    <button
-                                                        key={patient.slug}
-                                                        type="button"
-                                                        className="w-full px-3 py-2 text-left text-sm hover:bg-accent"
-                                                        onClick={() =>
-                                                            addSetBalancePatient(
-                                                                patient,
-                                                            )
-                                                        }
-                                                    >
-                                                        {patient.label} · ₦
-                                                        {patient.wallet.toLocaleString()}
-                                                    </button>
-                                                ),
-                                            )}
-                                        </div>
-                                    )}
+                                        {setBalanceSearchResults.map(
+                                            (patient) => (
+                                                <button
+                                                    key={patient.slug}
+                                                    type="button"
+                                                    className="w-full px-3 py-2 text-left text-sm hover:bg-accent"
+                                                    onClick={() =>
+                                                        addSetBalancePatient(
+                                                            patient,
+                                                        )
+                                                    }
+                                                >
+                                                    {patient.label} · ₦
+                                                    {patient.wallet.toLocaleString()}
+                                                </button>
+                                            ),
+                                        )}
+                                    </div>
+                                )}
                             </div>
                             <InputError
                                 message={setBalanceFieldErrors.patient_id}
@@ -2533,8 +2546,7 @@ export default function WalletHistoryIndex({
                                                         {entry.label}
                                                     </p>
                                                     <p className="text-xs text-muted-foreground">
-                                                        Current:{' '}
-                                                        ₦
+                                                        Current: ₦
                                                         {entry.currentWallet.toLocaleString()}
                                                     </p>
                                                 </div>
@@ -2579,10 +2591,9 @@ export default function WalletHistoryIndex({
                                                                         entry.slug
                                                                             ? {
                                                                                   ...item,
-                                                                                  wallet:
-                                                                                      event
-                                                                                          .target
-                                                                                          .value,
+                                                                                  wallet: event
+                                                                                      .target
+                                                                                      .value,
                                                                               }
                                                                             : item,
                                                                 ),

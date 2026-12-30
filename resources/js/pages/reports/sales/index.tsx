@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectNative } from '@/components/ui/select-native';
 import {
     Table,
     TableBody,
@@ -87,9 +88,11 @@ type Filters = {
     q: string;
     from: string;
     to: string;
+    category_id: string;
     perPage: number;
     page?: number;
 };
+type PriceListCategory = { value: string; label: string };
 type Paginator = {
     data: SalesRow[];
     current_page: number;
@@ -140,6 +143,7 @@ export default function SalesReport({
     summary,
     groupTotals,
     filters,
+    priceListCategories,
     currencySymbol,
 }: {
     report: { key: string; title: string };
@@ -147,6 +151,7 @@ export default function SalesReport({
     summary: Summary;
     groupTotals: GroupTotals;
     filters: Filters;
+    priceListCategories: PriceListCategory[];
     currencySymbol: string;
 }) {
     const team = usePage().props.currentTeam?.slug ?? '';
@@ -154,6 +159,7 @@ export default function SalesReport({
     const [search, setSearch] = useState(filters.q);
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
+    const [categoryId, setCategoryId] = useState(filters.category_id);
     const [isVisiting, setIsVisiting] = useState(false);
     const [isPrinting, setIsPrinting] = useState(false);
     const hasInvalidRange = Boolean(from && to && from > to);
@@ -182,6 +188,7 @@ export default function SalesReport({
                 q: next.q || undefined,
                 from: next.from || undefined,
                 to: next.to || undefined,
+                category_id: next.category_id || undefined,
                 perPage: next.perPage,
                 page: next.page || undefined,
             },
@@ -262,6 +269,9 @@ export default function SalesReport({
                                                 q: filters.q || undefined,
                                                 from: filters.from || undefined,
                                                 to: filters.to || undefined,
+                                                category_id:
+                                                    filters.category_id ||
+                                                    undefined,
                                                 perPage: filters.perPage,
                                             },
                                         },
@@ -286,7 +296,13 @@ export default function SalesReport({
                             className="flex items-end gap-2"
                             onSubmit={(event) => {
                                 event.preventDefault();
-                                visit({ q: search, from, to, page: 1 });
+                                visit({
+                                    q: search,
+                                    from,
+                                    to,
+                                    category_id: categoryId,
+                                    page: 1,
+                                });
                             }}
                         >
                             <div className="space-y-1">
@@ -308,6 +324,30 @@ export default function SalesReport({
                                     placeholder="Search"
                                 />
                             </div>
+                            {isItemReport && (
+                                <div className="space-y-1">
+                                    <Label htmlFor="sales-category">
+                                        Price-list category
+                                    </Label>
+                                    <SelectNative
+                                        id="sales-category"
+                                        value={categoryId}
+                                        onChange={(event) =>
+                                            setCategoryId(event.target.value)
+                                        }
+                                    >
+                                        <option value="">All categories</option>
+                                        {priceListCategories.map((type) => (
+                                            <option
+                                                key={type.value}
+                                                value={type.value}
+                                            >
+                                                {type.label}
+                                            </option>
+                                        ))}
+                                    </SelectNative>
+                                </div>
+                            )}
                             <Button type="submit" disabled={isVisiting}>
                                 {isVisiting ? 'Searching…' : 'Search'}
                             </Button>
@@ -334,7 +374,13 @@ export default function SalesReport({
                         </div>
                         <Button
                             onClick={() =>
-                                visit({ q: search, from, to, page: 1 })
+                                visit({
+                                    q: search,
+                                    from,
+                                    to,
+                                    category_id: categoryId,
+                                    page: 1,
+                                })
                             }
                             disabled={isVisiting || hasInvalidRange}
                         >

@@ -3,7 +3,7 @@ import patients from './patients'
 import bulk from './bulk'
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:287
+* @see app/Http/Controllers/BillingController.php:310
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -19,7 +19,7 @@ newMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:287
+* @see app/Http/Controllers/BillingController.php:310
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -51,7 +51,7 @@ newMethod.url = (args?: { current_team?: string | number } | [current_team: stri
 
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:287
+* @see app/Http/Controllers/BillingController.php:310
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -62,7 +62,7 @@ newMethod.post = (args?: { current_team?: string | number } | [current_team: str
 
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:287
+* @see app/Http/Controllers/BillingController.php:310
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -73,7 +73,7 @@ const newMethodForm = (args?: { current_team?: string | number } | [current_team
 
 /**
 * @see \App\Http\Controllers\BillingController::newMethod
-* @see app/Http/Controllers/BillingController.php:287
+* @see app/Http/Controllers/BillingController.php:310
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/new'
 */
@@ -306,7 +306,7 @@ history.form = historyForm
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:372
+* @see app/Http/Controllers/BillingController.php:395
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -322,7 +322,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:372
+* @see app/Http/Controllers/BillingController.php:395
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -354,7 +354,7 @@ store.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:372
+* @see app/Http/Controllers/BillingController.php:395
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -365,7 +365,7 @@ store.post = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:372
+* @see app/Http/Controllers/BillingController.php:395
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -376,7 +376,7 @@ const storeForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\BillingController::store
-* @see app/Http/Controllers/BillingController.php:372
+* @see app/Http/Controllers/BillingController.php:395
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings'
 */
@@ -499,8 +499,119 @@ showForm.head = (args: { current_team?: string | number, billing: number | { id:
 show.form = showForm
 
 /**
+* @see \App\Http\Controllers\BillingController::details
+* @see app/Http/Controllers/BillingController.php:288
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/billings/{billing}/details'
+*/
+export const details = (args: { current_team?: string | number, billing: number | { id: number } } | [current_team: string | number, billing: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: details.url(args, options),
+    method: 'get',
+})
+
+details.definition = {
+    methods: ["get","head"],
+    url: '/{current_team?}/billings/{billing}/details',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\BillingController::details
+* @see app/Http/Controllers/BillingController.php:288
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/billings/{billing}/details'
+*/
+details.url = (args: { current_team?: string | number, billing: number | { id: number } } | [current_team: string | number, billing: number | { id: number } ], options?: RouteQueryOptions) => {
+    if (Array.isArray(args)) {
+        args = {
+            current_team: args[0],
+            billing: args[1],
+        }
+    }
+
+    args = applyUrlDefaults(args)
+
+    validateParameters(args, [
+        "current_team",
+    ])
+
+    const parsedArgs = {
+        current_team: args.current_team ?? '$currentTeam',
+        billing: typeof args.billing === 'object'
+        ? args.billing.id
+        : args.billing,
+    }
+
+    return details.definition.url
+            .replace('{current_team?}', parsedArgs.current_team?.toString() ?? '')
+            .replace('{billing}', parsedArgs.billing.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\BillingController::details
+* @see app/Http/Controllers/BillingController.php:288
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/billings/{billing}/details'
+*/
+details.get = (args: { current_team?: string | number, billing: number | { id: number } } | [current_team: string | number, billing: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: details.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\BillingController::details
+* @see app/Http/Controllers/BillingController.php:288
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/billings/{billing}/details'
+*/
+details.head = (args: { current_team?: string | number, billing: number | { id: number } } | [current_team: string | number, billing: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: details.url(args, options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\BillingController::details
+* @see app/Http/Controllers/BillingController.php:288
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/billings/{billing}/details'
+*/
+const detailsForm = (args: { current_team?: string | number, billing: number | { id: number } } | [current_team: string | number, billing: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: details.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\BillingController::details
+* @see app/Http/Controllers/BillingController.php:288
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/billings/{billing}/details'
+*/
+detailsForm.get = (args: { current_team?: string | number, billing: number | { id: number } } | [current_team: string | number, billing: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: details.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\BillingController::details
+* @see app/Http/Controllers/BillingController.php:288
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/billings/{billing}/details'
+*/
+detailsForm.head = (args: { current_team?: string | number, billing: number | { id: number } } | [current_team: string | number, billing: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: details.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+details.form = detailsForm
+
+/**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:509
+* @see app/Http/Controllers/BillingController.php:532
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -516,7 +627,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:509
+* @see app/Http/Controllers/BillingController.php:532
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -549,7 +660,7 @@ destroy.url = (args: { current_team?: string | number, billing: number | { id: n
 
 /**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:509
+* @see app/Http/Controllers/BillingController.php:532
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -560,7 +671,7 @@ destroy.delete = (args: { current_team?: string | number, billing: number | { id
 
 /**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:509
+* @see app/Http/Controllers/BillingController.php:532
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -576,7 +687,7 @@ const destroyForm = (args: { current_team?: string | number, billing: number | {
 
 /**
 * @see \App\Http\Controllers\BillingController::destroy
-* @see app/Http/Controllers/BillingController.php:509
+* @see app/Http/Controllers/BillingController.php:532
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/billings/{billing}'
 */
@@ -600,6 +711,7 @@ const billings = {
     store: Object.assign(store, store),
     bulk: Object.assign(bulk, bulk),
     show: Object.assign(show, show),
+    details: Object.assign(details, details),
     destroy: Object.assign(destroy, destroy),
 }
 

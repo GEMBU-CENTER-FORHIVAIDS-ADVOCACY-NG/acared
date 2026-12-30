@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\LogsActivityWithPatient;
+use App\Models\Relations\BillableLines;
 use Carbon\CarbonInterface;
 use Database\Factories\BillingFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -114,12 +115,20 @@ class Billing extends Model
     }
 
     /**
-     * @return HasMany<Line, $this>
+     * @return HasMany<Line, Billing>
      */
     public function lines(): HasMany
     {
-        return $this->hasMany(Line::class, 'lineable_id', 'billable_id')
-            ->where('lineable_type', $this->billable_type);
+        $relation = new BillableLines(Line::query(), $this, 'lineable_id', 'billable_id');
+
+        // An eager load builds this relation on a blank instance, where the
+        // billable type is missing; those cases are constrained per parent by
+        // BillableLines::addEagerConstraints() instead.
+        if ($this->exists) {
+            $relation->getQuery()->where('lineable_type', $this->billable_type);
+        }
+
+        return $relation;
     }
 
     /**

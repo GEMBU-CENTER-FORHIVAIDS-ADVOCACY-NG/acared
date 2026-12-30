@@ -462,6 +462,75 @@ test('a receipt from another team cannot be viewed', function () {
         ->assertNotFound();
 });
 
+test('a billing details page shows the patient, line items and who paid', function () {
+    $user = User::factory()->create();
+    $cash = teamMethod($user, 'Cash');
+    $patientSlug = teamPatientSlug($user);
+    $priceList = PriceList::factory()->create([
+        'team_id' => $user->currentTeam->getKey(),
+        'name' => 'Consultation',
+    ]);
+
+    $billing = teamBilling($user, [
+        'patient_id' => $patientSlug,
+        'billable_type' => Patient::class,
+        'billable_id' => $patientSlug,
+        'total' => 5000,
+        'status' => 'billed',
+    ]);
+
+    // Invoice lines hang off the billing itself, the way newBilling records them.
+    $billing->update([
+        'billable_type' => Billing::class,
+        'billable_id' => $billing->getKey(),
+    ]);
+
+    Line::create([
+        'team_id' => $user->currentTeam->getKey(),
+        'patient_id' => $patientSlug,
+        'price_list_id' => $priceList->getKey(),
+        'unitPrice' => 5000,
+        'quantity' => 1,
+        'lineable_type' => Billing::class,
+        'lineable_id' => $billing->getKey(),
+    ]);
+
+    $this->actingAs($user)
+        ->post(billingTeamUrl($user), [
+            'billing_id' => $billing->getKey(),
+            'payments' => [
+                ['method_id' => $cash->getKey(), 'amount' => 5000],
+            ],
+        ]);
+
+    $this->actingAs($user)
+        ->get(billingTeamUrl($user, '/'.$billing->getKey().'/details'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('finance/billings/details')
+            ->where('billing.id', $billing->getKey())
+            ->where('billing.patientId', $patientSlug)
+            ->where('billing.recordedBy', $user->name)
+            ->where('billing.status', 'paid')
+            ->where('billing.subtotal', 5000)
+            ->has('billing.lines', 1)
+            ->where('billing.lines.0.name', 'Consultation')
+            ->has('billing.payments', 1)
+            ->where('billing.payments.0.recordedBy', $user->name)
+            ->where('billing.payments.0.total', 5000)
+        );
+});
+
+test('billing details from another team cannot be viewed', function () {
+    $user = User::factory()->create();
+    $outsider = User::factory()->create();
+    $billing = teamBilling($outsider, ['status' => 'paid']);
+
+    $this->actingAs($user)
+        ->get(billingTeamUrl($user, '/'.$billing->getKey().'/details'))
+        ->assertNotFound();
+});
+
 test('a new billing creates an invoice from a new patient with lines', function () {
     $user = User::factory()->create();
     $billingGroup = PriceList::factory()->create([

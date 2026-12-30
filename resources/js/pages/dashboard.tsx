@@ -678,8 +678,8 @@ export default function Dashboard({
                         <CardHeader>
                             <CardTitle>Patients by age</CardTitle>
                             <CardDescription>
-                                Adult, child, and unknown-age patients
-                                registered in the selected period.
+                                Adult and child patients registered in the
+                                selected period.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -687,9 +687,8 @@ export default function Dashboard({
                                 items={patientsByAge.map((item, index) => ({
                                     ...item,
                                     color:
-                                        ['#3b82f6', '#ec4899', '#94a3b8'][
-                                            index
-                                        ] ?? '#94a3b8',
+                                        ['#3b82f6', '#ec4899'][index] ??
+                                        '#94a3b8',
                                 }))}
                             />
                         </CardContent>

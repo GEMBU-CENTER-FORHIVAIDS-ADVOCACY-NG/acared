@@ -4,7 +4,7 @@ import setBalance5db57e from './set-balance'
 import bulk from './bulk'
 /**
 * @see \App\Http\Controllers\WalletHistoryController::index
-* @see app/Http/Controllers/WalletHistoryController.php:26
+* @see app/Http/Controllers/WalletHistoryController.php:27
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -20,7 +20,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::index
-* @see app/Http/Controllers/WalletHistoryController.php:26
+* @see app/Http/Controllers/WalletHistoryController.php:27
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -52,7 +52,7 @@ index.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::index
-* @see app/Http/Controllers/WalletHistoryController.php:26
+* @see app/Http/Controllers/WalletHistoryController.php:27
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -63,7 +63,7 @@ index.get = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::index
-* @see app/Http/Controllers/WalletHistoryController.php:26
+* @see app/Http/Controllers/WalletHistoryController.php:27
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -74,7 +74,7 @@ index.head = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::index
-* @see app/Http/Controllers/WalletHistoryController.php:26
+* @see app/Http/Controllers/WalletHistoryController.php:27
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -85,7 +85,7 @@ const indexForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::index
-* @see app/Http/Controllers/WalletHistoryController.php:26
+* @see app/Http/Controllers/WalletHistoryController.php:27
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -96,7 +96,7 @@ indexForm.get = (args?: { current_team?: string | number } | [current_team: stri
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::index
-* @see app/Http/Controllers/WalletHistoryController.php:26
+* @see app/Http/Controllers/WalletHistoryController.php:27
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -114,7 +114,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::show
-* @see app/Http/Controllers/WalletHistoryController.php:321
+* @see app/Http/Controllers/WalletHistoryController.php:322
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -130,7 +130,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::show
-* @see app/Http/Controllers/WalletHistoryController.php:321
+* @see app/Http/Controllers/WalletHistoryController.php:322
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -163,7 +163,7 @@ show.url = (args: { current_team?: string | number, wallet_history: number | { i
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::show
-* @see app/Http/Controllers/WalletHistoryController.php:321
+* @see app/Http/Controllers/WalletHistoryController.php:322
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -174,7 +174,7 @@ show.get = (args: { current_team?: string | number, wallet_history: number | { i
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::show
-* @see app/Http/Controllers/WalletHistoryController.php:321
+* @see app/Http/Controllers/WalletHistoryController.php:322
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -185,7 +185,7 @@ show.head = (args: { current_team?: string | number, wallet_history: number | { 
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::show
-* @see app/Http/Controllers/WalletHistoryController.php:321
+* @see app/Http/Controllers/WalletHistoryController.php:322
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -196,7 +196,7 @@ const showForm = (args: { current_team?: string | number, wallet_history: number
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::show
-* @see app/Http/Controllers/WalletHistoryController.php:321
+* @see app/Http/Controllers/WalletHistoryController.php:322
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -207,7 +207,7 @@ showForm.get = (args: { current_team?: string | number, wallet_history: number |
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::show
-* @see app/Http/Controllers/WalletHistoryController.php:321
+* @see app/Http/Controllers/WalletHistoryController.php:322
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -224,8 +224,119 @@ showForm.head = (args: { current_team?: string | number, wallet_history: number 
 show.form = showForm
 
 /**
+* @see \App\Http\Controllers\WalletHistoryController::details
+* @see app/Http/Controllers/WalletHistoryController.php:344
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/finance/wallet-history/{wallet_history}/details'
+*/
+export const details = (args: { current_team?: string | number, wallet_history: number | { id: number } } | [current_team: string | number, wallet_history: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: details.url(args, options),
+    method: 'get',
+})
+
+details.definition = {
+    methods: ["get","head"],
+    url: '/{current_team?}/finance/wallet-history/{wallet_history}/details',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\WalletHistoryController::details
+* @see app/Http/Controllers/WalletHistoryController.php:344
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/finance/wallet-history/{wallet_history}/details'
+*/
+details.url = (args: { current_team?: string | number, wallet_history: number | { id: number } } | [current_team: string | number, wallet_history: number | { id: number } ], options?: RouteQueryOptions) => {
+    if (Array.isArray(args)) {
+        args = {
+            current_team: args[0],
+            wallet_history: args[1],
+        }
+    }
+
+    args = applyUrlDefaults(args)
+
+    validateParameters(args, [
+        "current_team",
+    ])
+
+    const parsedArgs = {
+        current_team: args.current_team ?? '$currentTeam',
+        wallet_history: typeof args.wallet_history === 'object'
+        ? args.wallet_history.id
+        : args.wallet_history,
+    }
+
+    return details.definition.url
+            .replace('{current_team?}', parsedArgs.current_team?.toString() ?? '')
+            .replace('{wallet_history}', parsedArgs.wallet_history.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\WalletHistoryController::details
+* @see app/Http/Controllers/WalletHistoryController.php:344
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/finance/wallet-history/{wallet_history}/details'
+*/
+details.get = (args: { current_team?: string | number, wallet_history: number | { id: number } } | [current_team: string | number, wallet_history: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: details.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\WalletHistoryController::details
+* @see app/Http/Controllers/WalletHistoryController.php:344
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/finance/wallet-history/{wallet_history}/details'
+*/
+details.head = (args: { current_team?: string | number, wallet_history: number | { id: number } } | [current_team: string | number, wallet_history: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: details.url(args, options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\WalletHistoryController::details
+* @see app/Http/Controllers/WalletHistoryController.php:344
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/finance/wallet-history/{wallet_history}/details'
+*/
+const detailsForm = (args: { current_team?: string | number, wallet_history: number | { id: number } } | [current_team: string | number, wallet_history: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: details.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\WalletHistoryController::details
+* @see app/Http/Controllers/WalletHistoryController.php:344
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/finance/wallet-history/{wallet_history}/details'
+*/
+detailsForm.get = (args: { current_team?: string | number, wallet_history: number | { id: number } } | [current_team: string | number, wallet_history: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: details.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\WalletHistoryController::details
+* @see app/Http/Controllers/WalletHistoryController.php:344
+* @param current_team - Default: '$currentTeam'
+* @route '/{current_team?}/finance/wallet-history/{wallet_history}/details'
+*/
+detailsForm.head = (args: { current_team?: string | number, wallet_history: number | { id: number } } | [current_team: string | number, wallet_history: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: details.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+details.form = detailsForm
+
+/**
 * @see \App\Http\Controllers\WalletHistoryController::store
-* @see app/Http/Controllers/WalletHistoryController.php:161
+* @see app/Http/Controllers/WalletHistoryController.php:162
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -241,7 +352,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::store
-* @see app/Http/Controllers/WalletHistoryController.php:161
+* @see app/Http/Controllers/WalletHistoryController.php:162
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -273,7 +384,7 @@ store.url = (args?: { current_team?: string | number } | [current_team: string |
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::store
-* @see app/Http/Controllers/WalletHistoryController.php:161
+* @see app/Http/Controllers/WalletHistoryController.php:162
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -284,7 +395,7 @@ store.post = (args?: { current_team?: string | number } | [current_team: string 
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::store
-* @see app/Http/Controllers/WalletHistoryController.php:161
+* @see app/Http/Controllers/WalletHistoryController.php:162
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -295,7 +406,7 @@ const storeForm = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::store
-* @see app/Http/Controllers/WalletHistoryController.php:161
+* @see app/Http/Controllers/WalletHistoryController.php:162
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history'
 */
@@ -308,7 +419,7 @@ store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::transfer
-* @see app/Http/Controllers/WalletHistoryController.php:377
+* @see app/Http/Controllers/WalletHistoryController.php:405
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/transfer'
 */
@@ -324,7 +435,7 @@ transfer.definition = {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::transfer
-* @see app/Http/Controllers/WalletHistoryController.php:377
+* @see app/Http/Controllers/WalletHistoryController.php:405
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/transfer'
 */
@@ -356,7 +467,7 @@ transfer.url = (args?: { current_team?: string | number } | [current_team: strin
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::transfer
-* @see app/Http/Controllers/WalletHistoryController.php:377
+* @see app/Http/Controllers/WalletHistoryController.php:405
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/transfer'
 */
@@ -367,7 +478,7 @@ transfer.post = (args?: { current_team?: string | number } | [current_team: stri
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::transfer
-* @see app/Http/Controllers/WalletHistoryController.php:377
+* @see app/Http/Controllers/WalletHistoryController.php:405
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/transfer'
 */
@@ -378,7 +489,7 @@ const transferForm = (args?: { current_team?: string | number } | [current_team:
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::transfer
-* @see app/Http/Controllers/WalletHistoryController.php:377
+* @see app/Http/Controllers/WalletHistoryController.php:405
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/transfer'
 */
@@ -391,7 +502,7 @@ transfer.form = transferForm
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::setBalance
-* @see app/Http/Controllers/WalletHistoryController.php:452
+* @see app/Http/Controllers/WalletHistoryController.php:480
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance'
 */
@@ -407,7 +518,7 @@ setBalance.definition = {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::setBalance
-* @see app/Http/Controllers/WalletHistoryController.php:452
+* @see app/Http/Controllers/WalletHistoryController.php:480
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance'
 */
@@ -439,7 +550,7 @@ setBalance.url = (args?: { current_team?: string | number } | [current_team: str
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::setBalance
-* @see app/Http/Controllers/WalletHistoryController.php:452
+* @see app/Http/Controllers/WalletHistoryController.php:480
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance'
 */
@@ -450,7 +561,7 @@ setBalance.post = (args?: { current_team?: string | number } | [current_team: st
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::setBalance
-* @see app/Http/Controllers/WalletHistoryController.php:452
+* @see app/Http/Controllers/WalletHistoryController.php:480
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance'
 */
@@ -461,7 +572,7 @@ const setBalanceForm = (args?: { current_team?: string | number } | [current_tea
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::setBalance
-* @see app/Http/Controllers/WalletHistoryController.php:452
+* @see app/Http/Controllers/WalletHistoryController.php:480
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/set-balance'
 */
@@ -474,7 +585,7 @@ setBalance.form = setBalanceForm
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::update
-* @see app/Http/Controllers/WalletHistoryController.php:345
+* @see app/Http/Controllers/WalletHistoryController.php:373
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -490,7 +601,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::update
-* @see app/Http/Controllers/WalletHistoryController.php:345
+* @see app/Http/Controllers/WalletHistoryController.php:373
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -523,7 +634,7 @@ update.url = (args: { current_team?: string | number, wallet_history: number | {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::update
-* @see app/Http/Controllers/WalletHistoryController.php:345
+* @see app/Http/Controllers/WalletHistoryController.php:373
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -534,7 +645,7 @@ update.patch = (args: { current_team?: string | number, wallet_history: number |
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::update
-* @see app/Http/Controllers/WalletHistoryController.php:345
+* @see app/Http/Controllers/WalletHistoryController.php:373
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -550,7 +661,7 @@ const updateForm = (args: { current_team?: string | number, wallet_history: numb
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::update
-* @see app/Http/Controllers/WalletHistoryController.php:345
+* @see app/Http/Controllers/WalletHistoryController.php:373
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -568,7 +679,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::destroy
-* @see app/Http/Controllers/WalletHistoryController.php:338
+* @see app/Http/Controllers/WalletHistoryController.php:366
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -584,7 +695,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::destroy
-* @see app/Http/Controllers/WalletHistoryController.php:338
+* @see app/Http/Controllers/WalletHistoryController.php:366
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -617,7 +728,7 @@ destroy.url = (args: { current_team?: string | number, wallet_history: number | 
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::destroy
-* @see app/Http/Controllers/WalletHistoryController.php:338
+* @see app/Http/Controllers/WalletHistoryController.php:366
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -628,7 +739,7 @@ destroy.delete = (args: { current_team?: string | number, wallet_history: number
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::destroy
-* @see app/Http/Controllers/WalletHistoryController.php:338
+* @see app/Http/Controllers/WalletHistoryController.php:366
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -644,7 +755,7 @@ const destroyForm = (args: { current_team?: string | number, wallet_history: num
 
 /**
 * @see \App\Http\Controllers\WalletHistoryController::destroy
-* @see app/Http/Controllers/WalletHistoryController.php:338
+* @see app/Http/Controllers/WalletHistoryController.php:366
 * @param current_team - Default: '$currentTeam'
 * @route '/{current_team?}/finance/wallet-history/{wallet_history}'
 */
@@ -663,6 +774,7 @@ destroy.form = destroyForm
 const walletHistory = {
     index: Object.assign(index, index),
     show: Object.assign(show, show),
+    details: Object.assign(details, details),
     patients: Object.assign(patients, patients),
     store: Object.assign(store, store),
     transfer: Object.assign(transfer, transfer),

@@ -1,8 +1,11 @@
 <?php
 
 use App\Models\Billing;
+use App\Models\Line;
 use App\Models\Method;
 use App\Models\Patient;
+use App\Models\Payment;
+use App\Models\PriceList;
 use App\Models\User;
 use App\Models\WalletHistory;
 use App\Support\PermissionRegistrar;
@@ -501,4 +504,91 @@ test('setting the wallet balance validates the patient and amount', function () 
             'wallet' => 'not-a-number',
         ])
         ->assertSessionHasErrors(['patient_id', 'wallet']);
+});
+
+test('a wallet transaction details page shows the wallets, line items and who paid', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+    $method = Method::factory()->create(['team_id' => $team->getKey()]);
+    $walletOwner = Patient::factory()->create(['team_id' => $team->getKey()]);
+    $billedPatient = Patient::factory()->create(['team_id' => $team->getKey()]);
+    $priceList = PriceList::factory()->create([
+        'team_id' => $team->getKey(),
+        'name' => 'Consultation',
+    ]);
+
+    $history = WalletHistory::create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $walletOwner->slug,
+        'user_id' => $user->id,
+        'method_id' => $method->id,
+        'credit' => 1000,
+        'debit' => 0,
+    ]);
+
+    $billing = Billing::create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $billedPatient->slug,
+        'user_id' => $user->id,
+        'billable_type' => WalletHistory::class,
+        'billable_id' => $history->getKey(),
+        'total' => 1000,
+        'status' => 'paid',
+    ]);
+
+    Line::create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $billedPatient->slug,
+        'price_list_id' => $priceList->getKey(),
+        'unitPrice' => 500,
+        'quantity' => 2,
+        'lineable_type' => WalletHistory::class,
+        'lineable_id' => $history->getKey(),
+    ]);
+
+    Payment::create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $billedPatient->slug,
+        'user_id' => $user->id,
+        'billing_id' => $billing->getKey(),
+        'method_id' => $method->id,
+        'amount' => 1000,
+    ]);
+
+    $this->actingAs($user)
+        ->get('/'.$team->slug.'/finance/wallet-history/'.$history->getKey().'/details')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('finance/wallet-history/details')
+            ->where('history.id', $history->getKey())
+            ->where('history.type', 'credit')
+            ->where('history.walletOwner.patientId', $walletOwner->slug)
+            ->where('history.billedFor.patientId', $billedPatient->slug)
+            ->where('history.billingId', $billing->getKey())
+            ->has('history.lines', 1)
+            ->where('history.lines.0.quantity', 2)
+            ->has('history.payments', 1)
+            ->where('history.payments.0.recordedBy', $user->name)
+        );
+});
+
+test('wallet transaction details from another team cannot be viewed', function () {
+    $user = User::factory()->create();
+    $outsider = User::factory()->create();
+    $team = $outsider->currentTeam;
+    $method = Method::factory()->create(['team_id' => $team->getKey()]);
+    $patient = Patient::factory()->create(['team_id' => $team->getKey()]);
+
+    $history = WalletHistory::create([
+        'team_id' => $team->getKey(),
+        'patient_id' => $patient->slug,
+        'user_id' => $outsider->id,
+        'method_id' => $method->id,
+        'credit' => 100,
+        'debit' => 0,
+    ]);
+
+    $this->actingAs($user)
+        ->get('/'.$user->currentTeam->slug.'/finance/wallet-history/'.$history->getKey().'/details')
+        ->assertNotFound();
 });

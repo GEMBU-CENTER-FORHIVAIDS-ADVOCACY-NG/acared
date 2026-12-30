@@ -367,6 +367,9 @@ export default function PurchaseOrderForm({
                                 <TableHead className="w-28 text-right">
                                     Unit Price
                                 </TableHead>
+                                <TableHead className="w-32 min-w-32 text-right">
+                                    Subtotal
+                                </TableHead>
                                 <TableHead className="w-12"></TableHead>
                             </TableRow>
                         </TableHeader>
@@ -490,6 +493,13 @@ export default function PurchaseOrderForm({
                                             }
                                             className="h-8 w-full text-right"
                                         />
+                                    </TableCell>
+                                    <TableCell className="text-right font-medium">
+                                        {formatCurrency(
+                                            (parseFloat(item.quantity) || 0) *
+                                                (parseFloat(item.unitCost) ||
+                                                    0),
+                                        )}
                                     </TableCell>
                                     <TableCell>
                                         {items.length > 1 && (

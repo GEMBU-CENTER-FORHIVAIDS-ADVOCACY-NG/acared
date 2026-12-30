@@ -2,8 +2,10 @@
 
 use App\Models\Admission;
 use App\Models\Billing;
+use App\Models\Laboratory;
 use App\Models\Line;
 use App\Models\Method;
+use App\Models\Nursing;
 use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\PriceList;
@@ -79,6 +81,77 @@ test('the sales by item report shows distinct aggregated items', function () {
             ->where('groupTotals.Consultation.cost', 1000)
             ->where('groupTotals.Consultation.price', 1000)
             ->where('groupTotals.Consultation.amount', 2500)
+        );
+});
+
+test('the sales by item report filters items by price-list category', function () {
+    $user = User::factory()->create();
+    $team = $user->currentTeam;
+    $patient = Patient::factory()->create(['team_id' => $team->getKey()]);
+    $categories = [];
+
+    foreach ([
+        [Laboratory::class, 'Laboratory', 'Laboratory test', 101],
+        [Nursing::class, 'Nursing Services', 'Nursing service', 102],
+    ] as [$billableType, $categoryName, $itemName, $billableId]) {
+        $category = PriceList::factory()->create([
+            'team_id' => $team->getKey(),
+            'name' => $categoryName,
+            'is_category' => true,
+        ]);
+        $categories[$categoryName] = $category;
+        $item = PriceList::factory()->create([
+            'team_id' => $team->getKey(),
+            'name' => $itemName,
+            'category_id' => $category->getKey(),
+            'is_category' => false,
+        ]);
+        $billing = Billing::factory()->create([
+            'team_id' => $team->getKey(),
+            'patient_id' => $patient->slug,
+            'user_id' => $user->getKey(),
+            'billable_type' => $billableType,
+            'billable_id' => $billableId,
+        ]);
+
+        Payment::factory()->create([
+            'team_id' => $team->getKey(),
+            'patient_id' => $patient->slug,
+            'user_id' => $user->getKey(),
+            'billing_id' => $billing->getKey(),
+            'amount' => 500,
+            'created_at' => now(),
+        ]);
+
+        Line::factory()->create([
+            'team_id' => $team->getKey(),
+            'patient_id' => $patient->slug,
+            'lineable_type' => $billableType,
+            'lineable_id' => $billableId,
+            'price_list_id' => $item->getKey(),
+            'quantity' => 1,
+            'unitPrice' => 500,
+            'unitCost' => 100,
+            'totalPrice' => 500,
+            'totalCost' => 100,
+            'paid' => true,
+            'created_at' => now(),
+        ]);
+    }
+
+    $this->actingAs($user)
+        ->get(salesReportUrl($user, 'item', ['category_id' => $categories['Laboratory']->getKey()]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('reports/sales/index')
+            ->where('filters.category_id', (string) $categories['Laboratory']->getKey())
+            ->has('priceListCategories', 2)
+            ->where('priceListCategories.0.label', 'Laboratory')
+            ->where('priceListCategories.1.label', 'Nursing Services')
+            ->has('rows.data', 1)
+            ->where('rows.data.0.item', 'Laboratory test')
+            ->where('summary.items', 1)
+            ->where('summary.amount', 500)
         );
 });
 

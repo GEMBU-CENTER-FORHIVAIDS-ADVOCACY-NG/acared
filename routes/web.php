@@ -128,6 +128,9 @@ Route::prefix('{current_team}')
             Route::get('billings/{billing}', [BillingController::class, 'show'])
                 ->withTrashed()
                 ->name('billings.show');
+            Route::get('billings/{billing}/details', [BillingController::class, 'details'])
+                ->withTrashed()
+                ->name('billings.details');
             Route::delete('billings/{billing}', [BillingController::class, 'destroy'])
                 ->withTrashed()
                 ->name('billings.destroy');
@@ -397,6 +400,7 @@ Route::prefix('{current_team}')
         Route::middleware('permission:view finance')->group(function () {
             Route::get('finance/wallet-history', [WalletHistoryController::class, 'index'])->name('finance.wallet-history.index');
             Route::get('finance/wallet-history/{wallet_history}', [WalletHistoryController::class, 'show'])->name('finance.wallet-history.show');
+            Route::get('finance/wallet-history/{wallet_history}/details', [WalletHistoryController::class, 'details'])->name('finance.wallet-history.details');
             Route::get('finance/wallet-history/patients/search', [WalletHistoryController::class, 'searchPatients'])->name('finance.wallet-history.patients.search');
             Route::get('finance/wallet-history/patients/negative-balance/search', [WalletHistoryController::class, 'searchNegativeBalancePatients'])->name('finance.wallet-history.patients.negative-balance.search');
             Route::post('finance/wallet-history', [WalletHistoryController::class, 'store'])->name('finance.wallet-history.store');
